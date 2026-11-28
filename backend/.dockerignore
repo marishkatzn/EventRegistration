@@ -1,5 +1,7 @@
-**
+# Only the Maven descriptor and production sources enter the build context.
+*
 !pom.xml
-!src/
-!src/main/
+!src
+src/*
+!src/main
 !src/main/**

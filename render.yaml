@@ -2,8 +2,10 @@ services:
   - type: web
     name: event-registration-qr-checkin
     runtime: docker
+    branch: main
     rootDir: backend
     dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /api/health
     envVars:
       - key: SPRING_PROFILES_ACTIVE
