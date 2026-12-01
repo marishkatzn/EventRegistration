@@ -1,13 +1,17 @@
 import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router'
 import { EventPicker } from '../../components/EventPicker'
 import { Field, Notice } from '../../components/UI'
+import { DataTable, Metric, TableRow, WorkspaceHeading } from '../../components/WorkspaceUI'
 import { useApi } from '../../hooks/useApi'
 import { api, errorMessage, post } from '../../services/api'
 import { registrationLabels, type AttendeeList } from '../../types/models'
 import { date, time } from '../../utils/dates'
+const columns = ['Attendee', 'Ticket code', 'Registered', 'Status', 'Promoted by', 'Checked in by', 'Actions'] as const
 
 export function Attendees() {
-  const [id, setId] = useState('')
+  const [params] = useSearchParams()
+  const [id, setId] = useState(params.get('event') ?? '')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [revision, setRevision] = useState(0)
@@ -46,8 +50,10 @@ export function Attendees() {
     setSearch(query.trim())
   }
   return <>
-    <h1>Attendees</h1>
-    <section className="card">
+    <WorkspaceHeading title="Attendees" description="Manage registrations and attendance.">
+      {id && <button className="secondary" disabled={busy} onClick={exportCsv}>Export CSV</button>}
+    </WorkspaceHeading>
+    <section className="card workspace-filters">
       <EventPicker value={id} disabled={busy} onChange={next => {
         setId(next); setQuery(''); setSearch(''); setNotice(''); setActionError('')
       }} />
@@ -56,32 +62,31 @@ export function Attendees() {
           onChange={event => setQuery(event.target.value)} />
         <button>Search</button>
       </form>}
-      {id && <button className="secondary mt-4" disabled={busy} onClick={exportCsv}>Export CSV</button>}
     </section>
     {notice && <Notice tone="success">{notice}</Notice>}
     {actionError && <Notice tone="error">{actionError}</Notice>}
     {error ? <Notice tone="error">{error}</Notice> : id && !data ? <Notice>Loading attendees…</Notice> : null}
     {data && <>
-      <div className="summary">
-        <div className="card"><span>Registered</span><strong>{data.registered} / {data.capacity}</strong></div>
-        <div className="card"><span>Checked in</span><strong>{data.checkedIn} / {data.registered}</strong></div>
+      <div className="workspace-metrics">
+        <Metric label="Registered" value={data.registered}>Capacity {data.capacity}</Metric>
+        <Metric label="Checked in" value={data.checkedIn} />
+        <Metric label="Awaiting check-in" value={data.registered - data.checkedIn} />
+        <Metric label="Available spots" value={data.capacity - data.registered} />
       </div>
       {!data.attendees.length ? <Notice>{search ? 'No matching attendees.' : 'No registrations yet.'}</Notice> :
-        <div className="table-wrap card" tabIndex={0} role="region" aria-label="Attendee registrations">
-          <table><thead><tr>{['Full name', 'Email', 'Mobile', 'Ticket code', 'Registered', 'Status', 'Promoted by', 'Checked in by', 'Actions']
-            .map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-            <tbody>{data.attendees.map(row => <tr key={row.ticketCode}>
-              <td>{row.fullName}</td><td>{row.email}</td><td>{row.mobile}</td><td><code>{row.ticketCode}</code></td>
-              <td>{date(row.registeredAt)}<br />{time(row.registeredAt)}</td>
-              <td><span className={'pill ' + (row.status === 'CHECKED_IN' ? 'open' : row.status.toLowerCase())}>
-                {registrationLabels[row.status]}</span></td>
-              <td>{row.promotedBy ?? '—'}</td><td>{row.checkedInBy ?? '—'}</td>
-              <td>{row.status === 'CHECKED_IN'
+        <DataTable label="Attendee registrations" columns={columns}>
+          {data.attendees.map(row => <TableRow key={row.ticketCode} columns={columns} cells={[
+              <><strong>{row.fullName}</strong><span className="cell-secondary">{row.email}</span><span className="cell-secondary">{row.mobile}</span></>,
+              <code>{row.ticketCode}</code>,
+              <>{date(row.registeredAt)}<span className="cell-secondary">{time(row.registeredAt)}</span></>,
+              <span className={'pill ' + row.status.toLowerCase()}>{registrationLabels[row.status]}</span>,
+              row.promotedBy ?? '—', row.checkedInBy ?? '—',
+              row.status === 'CHECKED_IN'
                 ? <button className="secondary" disabled={busy} onClick={() => change(row.ticketCode, 'undo-check-in')}>Undo check-in</button>
                 : row.status !== 'CANCELLED' && <button className="secondary" disabled={busy}
-                  onClick={() => change(row.ticketCode, 'cancel')}>Cancel registration</button>}</td>
-            </tr>)}</tbody></table>
-        </div>}
+                  onClick={() => change(row.ticketCode, 'cancel')}>Cancel registration</button>,
+          ]} />)}
+        </DataTable>}
     </>}
   </>
 }

@@ -1,17 +1,33 @@
 import axios from 'axios'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router'
+import { CalendarDays, ClipboardList, LayoutDashboard, ListOrdered, Menu, ScanLine, ShieldCheck, Users, UserRoundCog } from 'lucide-react'
 import { Field, Notice } from '../../components/UI'
+import { Brand } from '../../components/SiteHeader'
+import { useApi } from '../../hooks/useApi'
 import { api, errorMessage, post } from '../../services/api'
+import type { StaffAccount } from '../staff/StaffAccounts'
 
-type StaffSession = { username: string; role: 'ORGANIZER' | 'DOOR_STAFF' }
+type StaffSession = { username: string; role: 'ORGANIZER' | 'DOOR_STAFF'; displayName?: string }
 export const useStaffSession = () => useOutletContext<StaffSession>()
+const staffLinks = [
+  { path: '/staff', title: 'Overview', icon: LayoutDashboard },
+  { path: '/staff/events', title: 'Events', icon: CalendarDays },
+  { path: '/staff/attendees', title: 'Attendees', icon: Users },
+  { path: '/staff/waitlist', title: 'Waitlist', icon: ListOrdered },
+  { path: '/staff/check-in', title: 'Check-in', icon: ScanLine },
+  { path: '/staff/accounts', title: 'Staff accounts', icon: UserRoundCog },
+  { path: '/staff/audit', title: 'Audit logs', icon: ClipboardList },
+]
 
 export function StaffGate() {
   const [session, setSession] = useState<StaffSession | 'signedOut' | 'error'>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
+  const organizer = typeof session === 'object' && session.role === 'ORGANIZER'
+  const { data: accounts } = useApi<StaffAccount[]>(organizer ? '/staff/accounts' : '')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -35,28 +51,52 @@ export function StaffGate() {
     finally { setBusy(false) }
   }
 
-  if (!session) return <Notice>Checking staff session…</Notice>
-  if (session === 'error') return <Notice tone="error">Could not verify your session. Refresh to try again.</Notice>
+  if (!session) return <div className="shell main"><Notice>Checking staff session…</Notice></div>
+  if (session === 'error') return <div className="shell main"><Notice tone="error">Could not verify your session. Refresh to try again.</Notice></div>
   if (session === 'signedOut') return <Navigate to="/staff/sign-in" state={{ from: location.pathname + location.search }} replace />
-  const organizer = session.role === 'ORGANIZER'
   const checkIn = location.pathname.replace(/\/$/, '') === '/staff/check-in'
   if (!organizer && !checkIn) {
     return <Navigate to="/staff/check-in" state={{ denied: location.pathname !== '/staff' }} replace />
   }
-  return <>
-    <nav className="staff-nav" aria-label="Staff navigation">
-      {organizer && <>
-        <NavLink to="/staff" end>Dashboard</NavLink><NavLink to="/staff/events">Events</NavLink>
-        <NavLink to="/staff/attendees">Attendees</NavLink><NavLink to="/staff/waitlist">Waitlist</NavLink>
-      </>}
-      <NavLink to="/staff/check-in">Check-in</NavLink>
-      {organizer && <><NavLink to="/staff/accounts">Staff management</NavLink><NavLink to="/staff/audit">Audit logs</NavLink></>}
+  if (!organizer) return <div className="door-workspace">
+    <header className="door-header"><Brand />
       <button className="secondary" disabled={busy} onClick={logout}>Sign out</button>
-    </nav>
-    {location.state?.denied && <Notice tone="error">Access denied. This page requires an Organizer account.</Notice>}
-    {error && <Notice tone="error">{error}</Notice>}
-    <Outlet context={session} />
-  </>
+    </header>
+    <div className="door-content">
+      {location.state?.denied && <Notice tone="error">Access denied. This page requires an Organizer account.</Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
+      <Outlet context={session} />
+    </div>
+  </div>
+
+  const activePage = staffLinks.find(item => item.path === location.pathname.replace(/\/$/, ''))
+  const displayName = accounts?.find(account => account.username === session.username)?.name ?? session.username
+  return <div className="staff-workspace">
+    <aside className={'workspace-sidebar' + (menuOpen ? ' menu-open' : '')}>
+      <div className="sidebar-heading"><Brand />
+        <button type="button" className="secondary workspace-menu" aria-expanded={menuOpen}
+          aria-controls="workspace-navigation" onClick={() => setMenuOpen(value => !value)}>
+          <Menu size={18} aria-hidden="true" /> Menu
+        </button>
+      </div>
+      <nav id="workspace-navigation" className="workspace-navigation" aria-label="Staff navigation">
+        <span className="eyebrow">Workspace</span>
+        {staffLinks.map(({ path, title, icon: Icon }) => <NavLink key={path} to={path} end
+          onClick={() => setMenuOpen(false)}><Icon size={18} aria-hidden="true" />{title}</NavLink>)}
+      </nav>
+      <div className="workspace-account"><span className="workspace-avatar" aria-hidden="true">{displayName.slice(0, 2).toUpperCase()}</span>
+        <div><strong>{displayName}</strong><span>Organizer</span></div>
+        <button type="button" className="secondary" disabled={busy} onClick={logout}>Sign out</button>
+      </div>
+    </aside>
+    <div className="workspace-main">
+      <header className="workspace-top"><span>Workspace / <strong>{activePage?.title ?? 'Overview'}</strong></span><span>Cebu · Asia/Manila</span></header>
+      <div className="workspace-body">
+        {error && <Notice tone="error">{error}</Notice>}
+        <Outlet context={{ ...session, displayName }} />
+      </div>
+    </div>
+  </div>
 }
 
 export function SignIn() {
@@ -80,7 +120,15 @@ export function SignIn() {
         ? 'Invalid username or password' : errorMessage(failure))
     } finally { setBusy(false) }
   }
-  return <div className="narrow"><h1>Staff sign-in</h1><section className="card">
+  return <div className="staff-sign-in">
+    <section className="hero sign-in-hero">
+      <div className="eyebrow">Staff workspace</div>
+      <h1>Make every <span>arrival count.</span></h1>
+      <p>Manage events and keep the entrance moving with QRegister.</p>
+      <span className="staff-access"><ShieldCheck size={18} aria-hidden="true" /> Authorized staff access</span>
+    </section>
+    <section className="card sign-in-card" aria-labelledby="staff-sign-in-title">
+    <h2 id="staff-sign-in-title">Welcome back.</h2><p>Sign in to your staff workspace.</p>
     <form onSubmit={submit}>
       <Field id="username" name="username" label="Username" autoComplete="username" required />
       <Field id="password" name="password" label="Password" type="password" autoComplete="current-password" required />

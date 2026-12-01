@@ -125,10 +125,21 @@ export function CameraScanner({ enabled, busy, scan }: {
     }
   }
 
-  return <section className="scanner-panel" aria-label="Camera check-in">
+  const statusText = state === 'starting' ? 'Starting camera…' : state === 'paused' ? 'Scan paused'
+    : state === 'ready' ? 'Ready to scan' : 'Camera off'
+  return <section className="scanner-panel" aria-labelledby="scanner-heading">
+    <div className="scanner-heading">
+      <h2 id="scanner-heading">Scan QR ticket</h2>
+      <span className={'scanner-status ' + state} role="status">{statusText}</span>
+    </div>
+    <div className="scan-preview">
+      <video ref={preview} playsInline muted autoPlay hidden={state === 'off'} aria-hidden="true" />
+      <span className="scan-guide" aria-hidden="true"><i /><i /><i /><i /></span>
+      <p>{enabled ? 'Position the QR inside the frame' : 'Select an event to start scanning'}</p>
+    </div>
     <div className="actions">
       {state === 'off'
-        ? <button type="button" className="secondary" disabled={!enabled || busy}
+        ? <button type="button" disabled={!enabled || busy}
             onClick={() => void start(cameraId)}>Start camera</button>
         : <button type="button" className="secondary" onClick={stop}>Stop camera</button>}
     </div>
@@ -140,10 +151,6 @@ export function CameraScanner({ enabled, busy, scan }: {
           {camera.label || 'Camera ' + (index + 1)}</option>)}
       </select>
     </div>}
-    <video ref={preview} playsInline muted autoPlay hidden={state === 'off'} />
-    {state !== 'off' && <p role="status">
-      {state === 'starting' ? 'Starting camera…' : state === 'paused' ? 'Scan paused' : 'Ready to scan'}
-    </p>}
     {error && <Notice tone="error">{error}</Notice>}
   </section>
 }

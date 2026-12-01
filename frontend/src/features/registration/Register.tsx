@@ -2,13 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { Field, Notice } from '../../components/UI'
 import { errorMessage, fieldErrors, post } from '../../services/api'
 import type { Ticket } from '../../types/models'
-import { TicketCard } from '../ticket/Tickets'
 
-export function Register({ eventId, waitlist = false }: { eventId: string; waitlist?: boolean }) {
+export function Register({ eventId, waitlist = false, onTicket }: {
+  eventId: string; waitlist?: boolean; onTicket: (ticket: Ticket) => void
+}) {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [ticket, setTicket] = useState<Ticket>()
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -24,21 +24,22 @@ export function Register({ eventId, waitlist = false }: { eventId: string; waitl
     setError('')
     if (Object.keys(next).length) return
     setBusy(true)
-    try { setTicket(await post<Ticket>('/events/' + eventId + (waitlist ? '/waitlist' : '/registrations'), { fullName, email, mobile })) }
+    try { onTicket(await post<Ticket>('/events/' + eventId + (waitlist ? '/waitlist' : '/registrations'), { fullName, email, mobile })) }
     catch (failure) { setErrors(fieldErrors(failure)); setError(errorMessage(failure)) }
     finally { setBusy(false) }
   }
 
-  if (ticket) return <TicketCard ticket={ticket} heading={waitlist ? 'Waitlist confirmation' : 'Registration confirmed'} />
-  return <section className="card">
+  return <section className="card event-registration">
     <h2>{waitlist ? 'Join the waitlist' : 'Reserve your spot'}</h2>
-    <p>{waitlist ? 'This event is full. Keep your reference code to check your position.' : 'Registration is free.'}</p>
+    {waitlist ? <Notice tone="warning">We’ll hold your place in the queue.</Notice>
+      : <p>No account needed. Your QR ticket is ready after registration.</p>}
     <form onSubmit={submit} noValidate>
       <Field id="fullName" name="fullName" label="Full name" autoComplete="name" maxLength={120} required error={errors.fullName} />
       <Field id="email" name="email" label="Email address" type="email" autoComplete="email" maxLength={254} required error={errors.email} />
       <Field id="mobile" name="mobile" label="Mobile number" type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="09171234567" required error={errors.mobile} />
       {error && <Notice tone="error">{error}</Notice>}
-      <button disabled={busy}>{busy ? 'Submitting…' : waitlist ? 'Join Waitlist' : 'Register'}</button>
+      <button disabled={busy}>{busy ? 'Submitting…' : waitlist ? 'Join waitlist' : 'Confirm registration'}</button>
     </form>
+    <p className="event-form-hint">Your details are used for registration and ticket lookup.</p>
   </section>
 }

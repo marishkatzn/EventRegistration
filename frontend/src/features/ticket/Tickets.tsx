@@ -1,11 +1,11 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Ticket as TicketIcon } from 'lucide-react'
+import { Link } from 'react-router'
 import { Field, Notice } from '../../components/UI'
 import { errorMessage, post } from '../../services/api'
 import { registrationLabels, type Ticket } from '../../types/models'
 import { date, time } from '../../utils/dates'
 
-export function TicketCard({ ticket, heading = 'Your ticket' }: { ticket: Ticket; heading?: string }) {
+function TicketCard({ ticket, showLookup = false }: { ticket: Ticket; showLookup?: boolean }) {
   const [copyMessage, setCopyMessage] = useState('')
   const codeElement = useRef<HTMLElement>(null)
 
@@ -26,36 +26,53 @@ export function TicketCard({ ticket, heading = 'Your ticket' }: { ticket: Ticket
 
   const startDate = date(ticket.startsAt)
   const endDate = date(ticket.endsAt)
-  return <section className="card ticket" aria-label={heading}>
-    <h2 className="ticket-heading"><TicketIcon size={20} aria-hidden="true" />{heading}</h2>
-    <div className="ticket-paper">
-      <div className="ticket-art" aria-hidden="true"><span /><span /><span /><span /><span /></div>
-      <div className="ticket-body">
-        <div className="ticket-title">
-          <h3>{ticket.eventTitle}</h3>
-          <span className={'pill ' + ticket.status.toLowerCase()}>{registrationLabels[ticket.status]}</span>
-        </div>
-        <dl className="ticket-details">
-          <div><dt>Date</dt><dd>{startDate}</dd></div>
-          <div><dt>Time (Manila)</dt><dd>{time(ticket.startsAt)} – {time(ticket.endsAt)}
-            {endDate !== startDate && <span className="ticket-end-date">Ends {endDate}</span>}</dd></div>
-          <div className="ticket-venue"><dt>Venue</dt><dd>{ticket.venue}</dd></div>
-          <div className="ticket-venue"><dt>Attendee</dt><dd>{ticket.attendeeName}</dd></div>
-        </dl>
+  const waitlisted = ticket.status === 'WAITLISTED'
+  const cancelled = ticket.status === 'CANCELLED'
+  return <article className="ticket" aria-label="Your ticket">
+    <header className="ticket-header">
+      <div className="ticket-header-row">
+        <span className="eyebrow">{waitlisted ? 'Waitlist pass' : cancelled ? 'Ticket record' : 'Admit one'}</span>
+        <strong>QRegister.</strong>
       </div>
-      <div className="ticket-stub">
-        {ticket.status === 'WAITLISTED' && <Notice tone="warning">
-          {ticket.position != null ? 'You are #' + ticket.position + ' on the waitlist.' : 'Your waitlist position changed. Look up your ticket again.'}
-        </Notice>}
-        {ticket.status === 'CANCELLED' && <Notice>This registration has been cancelled. The code is no longer valid for check-in.</Notice>}
-        {ticket.qrCode && <img src={ticket.qrCode} width="184" height="184" alt="QR code for your event ticket" />}
-        <p className="ticket-code"><span>{ticket.status === 'WAITLISTED' ? 'Reference code' : 'Ticket code'}</span><code ref={codeElement}>{ticket.ticketCode}</code></p>
-        <button type="button" className="secondary mt-2" onClick={() => void copyCode()}>Copy code</button>
-        {copyMessage && <p role="status">{copyMessage}</p>}
-        {ticket.emailQueued && <Notice tone="success">Confirmation email queued for delivery.</Notice>}
-      </div>
+      <h2>{ticket.eventTitle}</h2>
+      <p>{startDate} · {time(ticket.startsAt)} – {endDate !== startDate && endDate + ', '}{time(ticket.endsAt)} PHT</p>
+      <p>{ticket.venue}</p>
+    </header>
+    <div className="ticket-body">
+      <span className={'pill ' + ticket.status.toLowerCase()}>{registrationLabels[ticket.status]}</span>
+      {waitlisted && <div className="ticket-position">
+        <span className="eyebrow">Your queue position</span>
+        <strong>{ticket.position == null ? 'Unavailable' : '#' + ticket.position}</strong>
+      </div>}
+      {ticket.qrCode && <img className="ticket-qr" src={ticket.qrCode} width="218" height="218" alt="QR code for your event ticket" />}
+      <p className="ticket-code"><span className="eyebrow">{waitlisted ? 'Reference code' : 'Ticket code'}</span>
+        <code ref={codeElement}>{ticket.ticketCode}</code></p>
+      <p className="ticket-attendee">{ticket.attendeeName}</p>
+      {waitlisted && <Notice tone="warning">If you’re promoted, use this reference and your registration email to retrieve your QR ticket.</Notice>}
+      {cancelled && <Notice tone="warning">This registration has been cancelled. The code is no longer valid for check-in.</Notice>}
+      {ticket.emailQueued && <Notice tone="success">Confirmation email queued for delivery.</Notice>}
+      {copyMessage && <p role="status">{copyMessage}</p>}
     </div>
-    <p className="ticket-reminder">Keep this code and your registration email to look up your status.</p>
+    <footer className="ticket-footer">
+      {ticket.qrCode && <button type="button" onClick={() => window.print()}>Print ticket</button>}
+      {showLookup && <Link className={'button' + (waitlisted ? '' : ' secondary')} to="/tickets">
+        {waitlisted ? 'Check my status' : 'Find my ticket'}
+      </Link>}
+      <button type="button" className="secondary" onClick={() => void copyCode()}>Copy code</button>
+    </footer>
+  </article>
+}
+
+export function TicketConfirmation({ ticket }: { ticket: Ticket }) {
+  const waitlisted = ticket.status === 'WAITLISTED'
+  return <section className="ticket-confirmation" aria-labelledby="confirmation-title">
+    <div className="ticket-page-heading">
+      <span className="eyebrow">{waitlisted ? 'Waitlist request received' : 'Registration complete'}</span>
+      <h1 id="confirmation-title">{waitlisted ? 'You’re on the list.' : 'You’re going!'}</h1>
+      <p>{waitlisted ? 'Keep your reference code to check for a promotion.'
+        : 'Save your ticket code and present your QR at the entrance.'}</p>
+    </div>
+    <TicketCard ticket={ticket} showLookup />
   </section>
 }
 
@@ -82,16 +99,26 @@ export function TicketLookup() {
     catch (failure) { setError(errorMessage(failure)) }
     finally { setBusy(false) }
   }
-  return <div className="narrow">
-    <h1>Find your ticket</h1>
-    <section className="card"><form onSubmit={submit}>
-      <Field id="lookup-code" name="code" label="Ticket code" required autoCapitalize="characters" maxLength={40} />
-      <Field id="lookup-email" name="email" label="Registration email" required type="email" autoComplete="email" maxLength={254} />
+  return <div className="ticket-lookup">
+    <div className="ticket-page-heading">
+      <span className="eyebrow">Your access pass</span>
+      <h1>Find my ticket.</h1>
+      <p>Use the code and email from your registration.</p>
+    </div>
+    <section className="card ticket-lookup-form" aria-label="Ticket lookup">
+      <form onSubmit={submit}>
+        <Field id="lookup-code" name="code" label="Ticket or reference code" required autoCapitalize="characters" maxLength={40} />
+        <Field id="lookup-email" name="email" label="Email address" required type="email" autoComplete="email" maxLength={254} />
+        <button disabled={busy}>{busy && !ticket ? 'Searching…' : 'Find my ticket'}</button>
+      </form>
+    </section>
+    <div className="ticket-lookup-result" aria-live="polite">
       {error && <Notice tone="error">{error}</Notice>}
-      <button disabled={busy}>{busy ? 'Searching…' : 'Find ticket'}</button>
-    </form></section>
-    {ticket && <TicketCard ticket={ticket} />}
-    {(ticket?.status === 'CONFIRMED' || ticket?.status === 'WAITLISTED') &&
-      <button className="secondary mt-4" disabled={busy} onClick={cancel}>Cancel registration</button>}
+      {ticket && <TicketCard key={ticket.ticketCode} ticket={ticket} />}
+      {(ticket?.status === 'CONFIRMED' || ticket?.status === 'WAITLISTED') &&
+        <button type="button" className="secondary ticket-cancel" disabled={busy} onClick={cancel}>
+          {busy ? 'Cancelling…' : 'Cancel registration'}
+        </button>}
+    </div>
   </div>
 }

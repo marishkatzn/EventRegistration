@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Field, Notice } from '../../components/UI'
+import { DataTable, TableRow, WorkspaceHeading } from '../../components/WorkspaceUI'
 import { useApi } from '../../hooks/useApi'
 import { errorMessage, fieldErrors, write } from '../../services/api'
 
 export type StaffAccount = { id: string; username: string; name: string; role: 'ORGANIZER' | 'DOOR_STAFF'; active: boolean }
 const roleLabels = { ORGANIZER: 'Organizer', DOOR_STAFF: 'Door Staff' }
+const columns = ['Display name', 'Username', 'Role', 'Status', 'Actions'] as const
 
 export function StaffAccounts() {
   const [editing, setEditing] = useState<StaffAccount | 'new'>()
@@ -39,13 +41,25 @@ export function StaffAccounts() {
   }
 
   return <>
-    <div className="card-top"><h1>Staff management</h1>
-      {!editing && <button onClick={() => edit('new')}>Create staff account</button>}</div>
+    <WorkspaceHeading title="Staff accounts" description="Control who can access event operations.">
+      {!editing && <button onClick={() => edit('new')}>Add staff</button>}
+    </WorkspaceHeading>
     {notice && <Notice tone="success">{notice}</Notice>}
     {(error || accounts.error) && <Notice tone="error">{error || accounts.error}</Notice>}
-    {editing ? <section className="card narrow">
-      <h2>{account ? 'Edit ' + account.username : 'New staff account'}</h2>
-      <form onSubmit={save}>
+    {!accounts.data ? (!accounts.error && <Notice>Loading staff accounts…</Notice>) : !accounts.data.length ? <Notice>No staff accounts.</Notice> :
+      <DataTable label="Staff accounts" columns={columns}>
+        {accounts.data.map(row => <TableRow key={row.id} columns={columns} cells={[
+          <div className="account-name"><span className="workspace-avatar" aria-hidden="true">
+            {row.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()}
+          </span><strong>{row.name}</strong></div>,
+          row.username, roleLabels[row.role],
+          <span className={'pill ' + (row.active ? 'open' : 'cancelled')}>{row.active ? 'Active' : 'Inactive'}</span>,
+          <button className="secondary" disabled={busy} onClick={() => edit(row)}>Edit account</button>,
+        ]} />)}
+      </DataTable>}
+    {editing && <section className="card workspace-section" key={account?.id ?? 'new'}>
+      <h2>{account ? 'Edit ' + account.name : 'Add staff account'}</h2>
+      <form className="workspace-form" onSubmit={save}>
         {!account && <Field id="staff-username" name="username" label="Username" required minLength={3}
           maxLength={40} pattern="[a-zA-Z0-9._-]+" error={fields.username} />}
         <Field id="staff-name" name="name" label="Full name" required maxLength={120}
@@ -58,17 +72,9 @@ export function StaffAccounts() {
           </select></div>
         {account && <label className="actions"><input className="staff-active-input" type="checkbox" name="active"
           defaultChecked={account.active} /> Active account</label>}
-        <div className="actions"><button disabled={busy}>Save account</button>
+        <div className="actions form-wide"><button disabled={busy}>{account ? 'Save account' : 'Create account'}</button>
           <button type="button" className="secondary" disabled={busy} onClick={() => edit(undefined)}>Cancel</button></div>
       </form>
-    </section> : !accounts.data ? <Notice>Loading staff accounts…</Notice> : !accounts.data.length ? <Notice>No staff accounts.</Notice> :
-      <div className="card table-wrap" tabIndex={0} role="region" aria-label="Staff accounts">
-        <table><thead><tr>{['Username', 'Name', 'Role', 'Status', 'Actions'].map(label =>
-          <th scope="col" key={label}>{label}</th>)}</tr></thead>
-          <tbody>{accounts.data.map(row => <tr key={row.id}>
-            <td>{row.username}</td><td>{row.name}</td><td>{roleLabels[row.role]}</td>
-            <td><span className={'pill ' + (row.active ? 'open' : 'cancelled')}>{row.active ? 'Active' : 'Inactive'}</span></td>
-            <td><button className="secondary" onClick={() => edit(row)}>Edit account</button></td>
-          </tr>)}</tbody></table></div>}
+    </section>}
   </>
 }

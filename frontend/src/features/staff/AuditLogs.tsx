@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Field, Notice } from '../../components/UI'
+import { DataTable, TableRow, WorkspaceHeading } from '../../components/WorkspaceUI'
 import { useApi } from '../../hooks/useApi'
 import type { EventInfo } from '../../types/models'
 import { date, time } from '../../utils/dates'
@@ -11,6 +12,7 @@ const actions = ['EVENT_CREATED', 'EVENT_EDITED', 'EVENT_PUBLISHED', 'EVENT_CLOS
   'WAITLIST_PROMOTED', 'CHECKED_IN', 'CHECK_IN_UNDONE', 'STAFF_CREATED', 'STAFF_ROLE_UPDATED',
   'STAFF_DEACTIVATED', 'STAFF_ACTIVATED', 'STAFF_NAME_UPDATED', 'STAFF_PASSWORD_RESET']
 const label = (code: string) => code.charAt(0) + code.slice(1).toLowerCase().replaceAll('_', ' ')
+const columns = ['Date and time (PHT)', 'Action', 'Staff member', 'Event', 'Affected record', 'Description'] as const
 
 export function AuditLogs() {
   const [filters, setFilters] = useState('')
@@ -25,8 +27,8 @@ export function AuditLogs() {
     new FormData(event.currentTarget).forEach((value, key) => { if (String(value).trim()) values.set(key, String(value)) })
     setPage(0); setFilters(values.toString())
   }
-  return <><h1>Audit logs</h1>
-    <section className="card"><form onSubmit={submit}>
+  return <><WorkspaceHeading title="Audit logs" description="Review the history of staff actions and registration changes." />
+    <section className="card workspace-filters"><form className="workspace-form audit-filters" onSubmit={submit}>
       <Field id="audit-search" name="search" label="Search actions, staff, events, or attendees" type="search" maxLength={150} />
       <div className="field"><label htmlFor="audit-action">Action</label>
         <select id="audit-action" name="action"><option value="">All actions</option>
@@ -39,19 +41,20 @@ export function AuditLogs() {
           {events.data?.map(event => <option key={event.id} value={event.id}>{event.title}</option>)}</select></div>
       <Field id="audit-from" name="from" label="From date (Manila)" type="date" />
       <Field id="audit-to" name="to" label="To date (Manila)" type="date" />
-      <div className="actions"><button>Apply filters</button><button className="secondary" type="reset"
+      <div className="actions form-wide"><button>Apply filters</button><button className="secondary" type="reset"
         onClick={() => { setPage(0); setFilters('') }}>Clear filters</button></div>
     </form></section>
     {(events.error || staff.error) && <Notice tone="error">Some filter choices could not be loaded.</Notice>}
     {error ? <Notice tone="error">{error}</Notice> : !data ? <Notice>Loading audit logs…</Notice> :
       !data.entries.length ? <Notice>No audit entries found.</Notice> :
-        <div className="table-wrap card mt-4" tabIndex={0} role="region" aria-label="Audit results">
-          <table><thead><tr>{['Action', 'Actor', 'Event', 'Affected record', 'Description', 'Date and time'].map(text =>
-            <th scope="col" key={text}>{text}</th>)}</tr></thead>
-          <tbody>{data.entries.map(row => <tr key={row.id}><td>{label(row.action)}</td><td>{row.actorName ?? row.actor}</td>
-            <td>{row.event ?? '—'}</td><td>{label(row.targetType)}<br />{row.targetName ?? 'Name unavailable'}</td>
-            <td>{row.description}</td><td>{date(row.createdAt)}<br />{time(row.createdAt)}</td></tr>)}</tbody></table>
-        </div>}
+        <DataTable label="Audit results" columns={columns}>
+          {data.entries.map(row => <TableRow key={row.id} columns={columns} cells={[
+            <>{date(row.createdAt)}<span className="cell-secondary">{time(row.createdAt)}</span></>,
+            <strong>{label(row.action)}</strong>, row.actorName ?? row.actor, row.event ?? '—',
+            <>{row.targetName ?? 'Name unavailable'}<span className="cell-secondary">{label(row.targetType)}</span></>,
+            row.description,
+          ]} />)}
+        </DataTable>}
     <div className="actions mt-4">
       <button className="secondary" disabled={!page || !data} onClick={() => setPage(value => value - 1)}>Previous</button>
       <span>Page {page + 1}</span>
