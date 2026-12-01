@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://replace-with-your-render-service.onrender.com/api/:path*"
+      "destination": "https://eventregistration-ahgg.onrender.com//api/:path*"
     },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
