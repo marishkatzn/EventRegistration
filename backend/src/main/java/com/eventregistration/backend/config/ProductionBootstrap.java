@@ -33,9 +33,5 @@ public class ProductionBootstrap implements ApplicationRunner {
                 staff.active() && staff.role() == StaffRole.ORGANIZER && !staff.username().equals("demo.staff")
                         && !staff.username().equals("demo.door"));
         if (!productionOrganizer) throw new IllegalStateException("Configure a non-demo active Organizer before production startup");
-        accounts.list().stream().filter(staff -> staff.active() &&
-                (staff.username().equals("demo.staff") || staff.username().equals("demo.door")))
-                .forEach(staff -> accounts.update(staff.id(), new StaffAccountService.Update(staff.name(),
-                        staff.role(), false, null)));
     }
 }

@@ -4,8 +4,6 @@ logging:
 spring:
   application:
     name: backend
-  config:
-    import: optional:file:./.env[.properties]
   datasource:
     url: ${SUPABASE_DB_URL}
     username: ${SUPABASE_DB_USERNAME}
@@ -48,7 +46,13 @@ server:
 spring:
   config:
     activate:
-      on-profile: dev
+      on-profile: "!prod"
+    import: optional:file:./.env[.properties]
+---
+spring:
+  config:
+    activate:
+      on-profile: "dev & !prod"
 server:
   servlet:
     session:

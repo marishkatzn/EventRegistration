@@ -1,6 +1,7 @@
 package com.eventregistration.backend.registration;
 
-import com.eventregistration.backend.event.*;
+import com.eventregistration.backend.event.Event;
+import com.eventregistration.backend.event.EventRepository;
 import com.eventregistration.backend.registration.dto.RegisterRequest;
 import com.eventregistration.backend.ticket.TicketService;
 import org.junit.jupiter.api.Test;
@@ -25,8 +26,7 @@ class RegistrationServiceTest {
     void rejectsDuplicateNormalizedEmailAndFullEvent() {
         var event = mock(Event.class);
         when(events.lockById(id)).thenReturn(Optional.of(event));
-        when(event.getStatus()).thenReturn(EventStatus.PUBLISHED);
-        when(event.getEndsAt()).thenReturn(now.plusSeconds(3600));
+        when(event.acceptsRegistrationsAt(now)).thenReturn(true);
         when(event.getCapacity()).thenReturn(30);
         when(registrations.existsByEventIdAndEmailAndStatusIn(id, "test@example.com", RegistrationStatus.LIVE))
                 .thenReturn(true, false);
@@ -36,6 +36,6 @@ class RegistrationServiceTest {
                 assertThrows(ResponseStatusException.class, () -> service.register(id, request)).getReason());
         assertEquals("This event is full",
                 assertThrows(ResponseStatusException.class, () -> service.register(id, request)).getReason());
-        verify(registrations, never()).save(any());
+        verify(registrations, never()).saveAndFlush(any());
     }
 }

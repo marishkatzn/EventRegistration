@@ -1,6 +1,7 @@
 package com.eventregistration.backend.registration;
 
-import com.eventregistration.backend.event.*;
+import com.eventregistration.backend.event.Event;
+import com.eventregistration.backend.event.EventService;
 import com.eventregistration.backend.audit.AuditService;
 import com.eventregistration.backend.notification.TicketNotifications;
 import static com.eventregistration.backend.audit.AuditService.Action.REGISTRATION_CANCELLED;
@@ -89,7 +90,7 @@ public class RegistrationLifecycle {
     }
 
     private void requireAvailable(Event event) {
-        if (event.getStatus() != EventStatus.PUBLISHED || !event.getEndsAt().isAfter(clock.instant())) {
+        if (!event.acceptsRegistrationsAt(clock.instant())) {
             throw new ResponseStatusException(CONFLICT, "This event is no longer accepting registrations");
         }
     }

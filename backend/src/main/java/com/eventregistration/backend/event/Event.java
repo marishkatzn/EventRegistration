@@ -34,4 +34,8 @@ public class Event {
     }
 
     void changeStatus(EventStatus next) { status = next; }
+
+    public boolean acceptsRegistrationsAt(Instant now) {
+        return status == EventStatus.PUBLISHED && endsAt.isAfter(now);
+    }
 }

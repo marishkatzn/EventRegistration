@@ -204,12 +204,43 @@ Set `MAIL_ENABLED=true` and configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`,
 
 Confirmed registration and staff promotion queue one message per registration and notification type in the original transaction. The dispatcher reads committed jobs, retries transient failures up to five times, and skips already cancelled tickets. A message contains the Manila schedule, venue, ticket code, and ticket-lookup link. The attendee retains access to their ticket if delivery fails. SMTP acceptance followed by a crash before status persistence can lead to a repeated delivery. To run the loopback sandbox, build the JAR and run `node ./scripts/test-mail-local.mjs` from `backend/`.
 
-## Render, Vercel, and GitHub
+## Deploy the existing GitHub repository
 
-Verified hosted URL: **pending**. The local checkout has no configured Git remote or hosting connection. Use an authorized GitHub repository named `event-registration-qr-checkin` and push the source with the ignored environment files excluded.
+The repository is already on GitHub. This workflow uses Render for the backend, Vercel for the frontend, and the existing Supabase PostgreSQL database. Keep the deployed services on HTTPS and keep the first production deployment to one Render instance because sessions and rate limits are held in memory.
 
-1. Import `render.yaml` as a Render Blueprint or create a Docker web service rooted at `backend/`. Configure the Supabase JDBC values, `SPRING_PROFILES_ACTIVE=prod`, `APP_FRONTEND_URL`, and `ALLOWED_ORIGINS`. Set the health check to `/api/health`. The production runner requires an active non-demo Organizer and disables the two demo accounts in that database. Set the bootstrap credentials on first deployment when needed. After verifying sign-in with the new account, remove the bootstrap password from Render. Use a separate database for public production and development fixtures. [Render web services](https://render.com/docs/web-services)
-2. Import the same repository in Vercel, set the root directory to `frontend`, and set `RENDER_BACKEND_URL` to the exact HTTPS Render origin. `vercel.mjs` runs the Vite build, proxies `/api` through the frontend origin, and supports direct staff and event links. The session cookie stays first-party on Vercel. Set the exact HTTPS Vercel origin in Render's `APP_FRONTEND_URL` and `ALLOWED_ORIGINS`. [Vercel external rewrites](https://vercel.com/docs/routing/rewrites)
-3. Check Render health and HTTPS, sign in via Vercel, refresh a nested route, and register a fictional attendee. Retrieve and scan the QR on a supported phone, confirm the audit entry and email, and test that Door Staff receives 403 for organizer APIs. Only publish the reviewer URL after these checks.
+### 1. Render backend
+
+Create a **Web Service** from the existing GitHub repository. Choose the Docker runtime, set the root directory to `backend`, use Dockerfile path `./Dockerfile` and build context `.` relative to that root, select branch `main`, and set the health check to `/api/health`. The root [Render Blueprint](render.yaml) provides the same service settings. The image builds the Maven JAR with Java 21 and runs it as an unprivileged user. Render supplies `PORT`; the application falls back to 8080 locally. [Render web services](https://render.com/docs/web-services)
+
+| Render variable | Value |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `prod` |
+| `SUPABASE_DB_URL` | `jdbc:postgresql://<session-pooler-host>:5432/postgres?sslmode=require` |
+| `SUPABASE_DB_USERNAME` | Session pooler username from Supabase, usually `postgres.<project-ref>` |
+| `SUPABASE_DB_PASSWORD` | Database password, as a private Render environment variable |
+| `ALLOWED_ORIGINS` | Exact HTTPS Vercel origin, for example `https://your-project.vercel.app`. Use a comma-separated list only for additional approved origins |
+| `APP_FRONTEND_URL` | The public HTTPS Vercel origin used in ticket email links |
+| `BOOTSTRAP_ORGANIZER_USERNAME` | Required on first startup when the target database has no active non-demo Organizer. Choose a new username of 3–40 letters, digits, dots, underscores, or hyphens |
+| `BOOTSTRAP_ORGANIZER_PASSWORD` | Set an independent production secret of at least 12 characters and at most 72 UTF-8 bytes. Remove it after verifying the new account can sign in |
+| `DB_POOL_MAX_SIZE` | Optional. Defaults to `3` |
+| `RATE_WINDOW_SECONDS`, `RATE_LOGIN_LIMIT`, `RATE_LOOKUP_LIMIT`, `RATE_CHECKIN_LIMIT` | Optional. Defaults are respectively `60`, `40`, `120`, and `180` |
+| `MAIL_ENABLED` | Optional. Defaults to `false` |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | Set privately when enabling mail. If using Mailtrap on Render Free, use its supported port `2525` |
+| `MAIL_SMTP_AUTH`, `MAIL_STARTTLS`, `MAIL_POLL_MS` | Optional. Defaults are respectively `true`, `true`, and `5000` |
+
+In Supabase, copy the host and username from **Connect → Session pooler**. Use the database password, with the password stored separately from the JDBC URL. Session mode on port 5432 supports typical IPv4 deployments. Flyway checks the existing `public` migration history on startup, applies only pending migrations, and Hibernate validates the schema. Keep V1–V3 unchanged. [Supabase Spring Boot connection guide](https://supabase.com/docs/guides/getting-started/quickstarts/spring-boot)
+
+The `prod` profile reads Render environment variables. Local `.env` loading and demo seeding are confined to non-production profiles or the opt-in dev launcher. Production blocks both demo usernames and preserves their existing database records. The health endpoint returns only `{"status":"up"}` on HTTP 200 or `{"status":"unavailable"}` on HTTP 503.
+
+### 2. Vercel frontend
+
+1. After Render assigns its HTTPS hostname, replace `https://replace-with-your-render-service.onrender.com` in [frontend/vercel.json](frontend/vercel.json) with that hostname. Commit and push the configuration changes to the existing GitHub repository.
+2. Import the repository into Vercel with **Root Directory** `frontend`, **Framework** Vite, **Install Command** `npm ci`, **Build Command** `npm run build`, and **Output Directory** `dist`.
+3. **Vercel environment variables required: none.** The public Render hostname lives in the Vercel rewrite. Keep all database, SMTP, and bootstrap credentials in Render.
+4. Confirm the assigned Vercel origin matches Render's `ALLOWED_ORIGINS` and `APP_FRONTEND_URL`, then redeploy Render if you changed them. The Vercel rewrite proxies `/api` through the frontend origin and preserves first-party, Secure, HttpOnly, SameSite=Lax session cookies. Spring Security still checks CSRF on state-changing requests. React Router deep links fall back to `index.html`. [Vercel rewrites](https://vercel.com/docs/routing/rewrites)
+
+### 3. Verify after deploying
+
+Open Render's `/api/health` and the same endpoint through Vercel. Both should return HTTP 200. Open and refresh a nested staff route over HTTPS, verify sign-in and sign-out, and check that a Door Staff session is denied Organizer pages. Use a fictional attendee to verify registration, QR lookup, and manual check-in. Test the camera on a supported phone and confirm registration and promotion email if mail is enabled. Keep hosting credentials out of the repository.
 
 See [Level 1 regression results](LEVEL1_TEST_REPORT.md), [Level 2 acceptance](LEVEL2_TEST_REPORT.md), [Level 3 acceptance](LEVEL3_TEST_REPORT.md), and the [demo walkthrough](DEMO_WALKTHROUGH.md).

@@ -14,7 +14,7 @@ import java.util.UUID;
 import static com.eventregistration.backend.config.TimeConfig.MANILA;
 
 @Component
-@Profile("dev")
+@Profile("dev & !prod")
 @RequiredArgsConstructor
 public class DemoSeed implements ApplicationRunner {
     private static final UUID MEETUP = UUID.fromString("7d019d77-abf6-40f0-a319-a1859033b90a");

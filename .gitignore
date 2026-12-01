@@ -5,3 +5,7 @@
 **/dist/
 **/target/
 **/.npm-cache/
+**/.cache/
+*.log
+*.err
+*.tmp

@@ -62,7 +62,10 @@ public class StaffAccountService {
         boolean passwordChanged = data.password() != null && !data.password().isEmpty();
         if (old.active() && old.role() == StaffRole.ORGANIZER && (!data.active() || roleChanged)) {
             int organizers = Objects.requireNonNull(jdbc.queryForObject(
-                    "SELECT count(*) FROM staff_users WHERE active AND role='ORGANIZER'", Integer.class));
+                    """
+                    SELECT count(*) FROM staff_users WHERE active AND role='ORGANIZER'
+                    AND (NOT ? OR username NOT IN ('demo.staff', 'demo.door'))
+                    """, Integer.class, environment.matchesProfiles("prod")));
             if (organizers == 1) throw new ResponseStatusException(CONFLICT, "Keep at least one active organizer");
         }
         String name = data.name().strip();
