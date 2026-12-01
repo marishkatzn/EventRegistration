@@ -51,6 +51,7 @@ export interface AttendeeList {
     status: RegistrationStatus
     checkedInAt: string | null
     checkedInBy: string | null
+    promotedBy: string | null
     position: number | null
   }[]
 }

@@ -5,8 +5,8 @@ import type { EventInfo } from '../../types/models'
 import { date, time } from '../../utils/dates'
 import type { StaffAccount } from './StaffAccounts'
 
-type AuditEntry = { id: string; action: string; actor: string; targetType: string; targetId: string;
-  event: string | null; description: string; createdAt: string }
+type AuditEntry = { id: string; action: string; actor: string; actorName: string | null; targetType: string;
+  targetName: string | null; event: string | null; description: string; createdAt: string }
 const actions = ['EVENT_CREATED', 'EVENT_EDITED', 'EVENT_PUBLISHED', 'EVENT_CLOSED', 'REGISTRATION_CANCELLED',
   'WAITLIST_PROMOTED', 'CHECKED_IN', 'CHECK_IN_UNDONE', 'STAFF_CREATED', 'STAFF_ROLE_UPDATED',
   'STAFF_DEACTIVATED', 'STAFF_ACTIVATED', 'STAFF_NAME_UPDATED', 'STAFF_PASSWORD_RESET']
@@ -27,13 +27,13 @@ export function AuditLogs() {
   }
   return <><h1>Audit logs</h1>
     <section className="card"><form onSubmit={submit}>
-      <Field id="audit-search" name="search" label="Search actions, staff, events, or record IDs" type="search" maxLength={150} />
+      <Field id="audit-search" name="search" label="Search actions, staff, events, or attendees" type="search" maxLength={150} />
       <div className="field"><label htmlFor="audit-action">Action</label>
         <select id="audit-action" name="action"><option value="">All actions</option>
           {actions.map(action => <option key={action} value={action}>{label(action)}</option>)}</select></div>
       <div className="field"><label htmlFor="audit-staff">Staff member</label>
         <select id="audit-staff" name="staffId"><option value="">All actors</option>
-          {staff.data?.map(account => <option key={account.id} value={account.id}>{account.username}</option>)}</select></div>
+          {staff.data?.map(account => <option key={account.id} value={account.id}>{account.name} ({account.username})</option>)}</select></div>
       <div className="field"><label htmlFor="audit-event">Event</label>
         <select id="audit-event" name="eventId"><option value="">All events</option>
           {events.data?.map(event => <option key={event.id} value={event.id}>{event.title}</option>)}</select></div>
@@ -48,8 +48,8 @@ export function AuditLogs() {
         <div className="table-wrap card mt-4" tabIndex={0} role="region" aria-label="Audit results">
           <table><thead><tr>{['Action', 'Actor', 'Event', 'Affected record', 'Description', 'Date and time'].map(text =>
             <th scope="col" key={text}>{text}</th>)}</tr></thead>
-          <tbody>{data.entries.map(row => <tr key={row.id}><td>{label(row.action)}</td><td>{row.actor}</td>
-            <td>{row.event ?? '—'}</td><td>{label(row.targetType)}<br /><code>{row.targetId}</code></td>
+          <tbody>{data.entries.map(row => <tr key={row.id}><td>{label(row.action)}</td><td>{row.actorName ?? row.actor}</td>
+            <td>{row.event ?? '—'}</td><td>{label(row.targetType)}<br />{row.targetName ?? 'Name unavailable'}</td>
             <td>{row.description}</td><td>{date(row.createdAt)}<br />{time(row.createdAt)}</td></tr>)}</tbody></table>
         </div>}
     <div className="actions mt-4">

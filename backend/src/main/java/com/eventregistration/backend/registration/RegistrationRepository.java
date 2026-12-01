@@ -13,7 +13,7 @@ public interface RegistrationRepository extends JpaRepository<Registration, UUID
     Optional<UUID> findOwnedEventId(String code, String email);
     List<Registration> findByEventIdAndStatusOrderByRegisteredAtAscIdAsc(UUID eventId, RegistrationStatus status);
     Optional<Registration> findFirstByEventIdAndStatusOrderByRegisteredAtAscIdAsc(UUID eventId, RegistrationStatus status);
-    @EntityGraph(attributePaths = "checkedInBy")
+    @EntityGraph(attributePaths = {"checkedInBy", "promotedBy"})
     List<Registration> findByEventIdOrderByRegisteredAtDesc(UUID eventId);
 
     interface StatusCount {

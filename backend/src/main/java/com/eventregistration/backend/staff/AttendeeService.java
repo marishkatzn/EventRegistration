@@ -55,8 +55,10 @@ public class AttendeeService {
     private Attendee attendee(Registration row, Integer position) {
         return new Attendee(row.getFullName(), row.getEmail(), row.getMobile(), row.getTicketCode(),
                 row.getRegisteredAt(), row.getStatus(), row.getCheckedInAt(),
-                row.getCheckedInBy() == null ? null : row.getCheckedInBy().getName(), position);
+                staffName(row.getCheckedInBy()), position, staffName(row.getPromotedBy()));
     }
+
+    private static String staffName(StaffUser staff) { return staff == null ? null : staff.getName(); }
 
     public record Csv(String filename, String content) {}
 
@@ -64,11 +66,12 @@ public class AttendeeService {
     public Csv export(UUID eventId) {
         var event = events.get(eventId);
         var rows = registrations.findByEventIdOrderByRegisteredAtDesc(eventId);
-        var csv = new StringBuilder("\uFEFFFull Name,Email,Mobile Number,Ticket Code,Registration Status,Registered At,Checked In At,Checked In By\r\n");
+        var csv = new StringBuilder("\uFEFFFull Name,Email,Mobile Number,Ticket Code,Registration Status,Registered At,Checked In At,Checked In By,Promoted By\r\n");
         for (var row : rows) {
             csv.append(java.util.stream.Stream.of(row.getFullName(), row.getEmail(), row.getMobile(),
                     row.getTicketCode(), row.getStatus().name(), format(row.getRegisteredAt()),
-                    format(row.getCheckedInAt()), row.getCheckedInBy() == null ? "" : row.getCheckedInBy().getName())
+                    format(row.getCheckedInAt()), Objects.toString(staffName(row.getCheckedInBy()), ""),
+                    Objects.toString(staffName(row.getPromotedBy()), ""))
                     .map(AttendeeService::cell).collect(Collectors.joining(","))).append("\r\n");
         }
         String name = event.getTitle().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-")

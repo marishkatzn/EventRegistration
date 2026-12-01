@@ -68,13 +68,14 @@ export function Attendees() {
       </div>
       {!data.attendees.length ? <Notice>{search ? 'No matching attendees.' : 'No registrations yet.'}</Notice> :
         <div className="table-wrap card" tabIndex={0} role="region" aria-label="Attendee registrations">
-          <table><thead><tr>{['Full name', 'Email', 'Mobile', 'Ticket code', 'Registered', 'Status', 'Actions']
+          <table><thead><tr>{['Full name', 'Email', 'Mobile', 'Ticket code', 'Registered', 'Status', 'Promoted by', 'Checked in by', 'Actions']
             .map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
             <tbody>{data.attendees.map(row => <tr key={row.ticketCode}>
               <td>{row.fullName}</td><td>{row.email}</td><td>{row.mobile}</td><td><code>{row.ticketCode}</code></td>
               <td>{date(row.registeredAt)}<br />{time(row.registeredAt)}</td>
               <td><span className={'pill ' + (row.status === 'CHECKED_IN' ? 'open' : row.status.toLowerCase())}>
                 {registrationLabels[row.status]}</span></td>
+              <td>{row.promotedBy ?? '—'}</td><td>{row.checkedInBy ?? '—'}</td>
               <td>{row.status === 'CHECKED_IN'
                 ? <button className="secondary" disabled={busy} onClick={() => change(row.ticketCode, 'undo-check-in')}>Undo check-in</button>
                 : row.status !== 'CANCELLED' && <button className="secondary" disabled={busy}
