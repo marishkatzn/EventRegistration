@@ -58,8 +58,8 @@ public class DemoSeed implements ApplicationRunner {
                         "DEMO-" + UUID.randomUUID().toString().replace("-", "").toUpperCase(java.util.Locale.ROOT), OffsetDateTime.now(clock));
             }
         }
-        seedStaff("Demo Organizer", "demo.staff", "CebuDemo!2026", "ORGANIZER");
-        seedStaff("Demo Door Staff", "demo.door", "CebuDoor!2026", "DOOR_STAFF");
+        seedStaff("Demo Organizer", "demo.organizer", "organizer.2026", "ORGANIZER");
+        seedStaff("Demo Door Staff", "demo.door", "doorstaff.2026", "DOOR_STAFF");
     }
 
     private void seedMeetupAttendees() {
@@ -84,9 +84,16 @@ public class DemoSeed implements ApplicationRunner {
     }
 
     private void seedStaff(String name, String username, String password, String role) {
+        boolean ready = jdbc.query("""
+                SELECT password_hash FROM staff_users WHERE username = ? AND role = ? AND active
+                """, (row, index) -> row.getString("password_hash"), username, role)
+                .stream().anyMatch(hash -> passwords.matches(password, hash));
+        if (ready) return;
         jdbc.update("""
                 INSERT INTO staff_users (id, name, username, password_hash, role)
-                VALUES (?, ?, ?, ?, ?) ON CONFLICT (username) DO NOTHING
+                VALUES (?, ?, ?, ?, ?) ON CONFLICT (username) DO UPDATE
+                SET password_hash = EXCLUDED.password_hash, role = EXCLUDED.role, active = true,
+                    security_version = staff_users.security_version + 1
                 """, UUID.randomUUID(), name, username, passwords.encode(password), role);
     }
 

@@ -25,13 +25,12 @@ public class ProductionBootstrap implements ApplicationRunner {
         jdbc.execute("SELECT pg_advisory_xact_lock(62575103)");
         String account = username.strip().toLowerCase(Locale.ROOT);
         if (!account.isEmpty() && !password.isEmpty() && account.matches("[a-z0-9._-]{3,40}")
-                && !account.equals("demo.staff") && !account.equals("demo.door")
+                && !SecurityConfig.isDemoAccount(account)
                 && accounts.list().stream().noneMatch(staff -> staff.username().equals(account))) {
             accounts.create(new StaffAccountService.Create(account, "Organizer", password, StaffRole.ORGANIZER));
         }
         var productionOrganizer = accounts.list().stream().anyMatch(staff ->
-                staff.active() && staff.role() == StaffRole.ORGANIZER && !staff.username().equals("demo.staff")
-                        && !staff.username().equals("demo.door"));
+                staff.active() && staff.role() == StaffRole.ORGANIZER && !SecurityConfig.isDemoAccount(staff.username()));
         if (!productionOrganizer) throw new IllegalStateException("Configure a non-demo active Organizer before production startup");
     }
 }

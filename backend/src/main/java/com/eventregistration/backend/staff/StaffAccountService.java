@@ -64,7 +64,7 @@ public class StaffAccountService {
             int organizers = Objects.requireNonNull(jdbc.queryForObject(
                     """
                     SELECT count(*) FROM staff_users WHERE active AND role='ORGANIZER'
-                    AND (NOT ? OR username NOT IN ('demo.staff', 'demo.door'))
+                    AND (NOT ? OR username NOT IN ('demo.staff', 'demo.organizer', 'demo.door'))
                     """, Integer.class, environment.matchesProfiles("prod")));
             if (organizers == 1) throw new ResponseStatusException(CONFLICT, "Keep at least one active organizer");
         }

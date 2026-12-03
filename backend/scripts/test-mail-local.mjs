@@ -96,8 +96,8 @@ const mimeText = mime => mime.replace(/=\r?\n/g, '').replace(/=([a-f0-9]{2})/gi,
 const events = []
 try {
   await waitFor(async () => (await call('/health')).status === 200, 'Supabase connection')
-  expected(await send('/auth/login', new URLSearchParams({ username: process.env.TEST_ORGANIZER_USERNAME ?? 'demo.staff',
-    password: process.env.TEST_ORGANIZER_PASSWORD ?? 'CebuDemo!2026' })), 204)
+  expected(await send('/auth/login', new URLSearchParams({ username: process.env.TEST_ORGANIZER_USERNAME ?? 'demo.organizer',
+    password: process.env.TEST_ORGANIZER_PASSWORD ?? 'organizer.2026' })), 204)
   const confirmedEvent = expected(await send('/staff/events', event('SMTP verification ' + tag)), 201)
   events.push(confirmedEvent.id)
   const path = '/events/' + confirmedEvent.id

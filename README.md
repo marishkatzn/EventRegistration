@@ -109,8 +109,8 @@ Select **Staff Login** on the application.
 
 | Role | Username | Password |
 |---|---|---|
-| Organizer | `demo.staff` | `CebuDemo!2026` |
-| Door Staff | `demo.door` | `CebuDoor!2026` |
+| Organizer | `demo.organizer` | `organizer.2026` |
+| Door Staff | `demo.door` | `doorstaff.2026` |
 
 These accounts are available after loading the local seed data. Deployed staff accounts are configured separately.
 

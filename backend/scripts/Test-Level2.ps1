@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)][string]$BaseUri,
-    [string]$Username = 'demo.staff',
+    [string]$Username = 'demo.organizer',
     [securestring]$StaffPassword
 )
 
@@ -10,7 +10,7 @@ $guest = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 $staff = New-Object Microsoft.PowerShell.Commands.WebRequestSession
 $tag = [guid]::NewGuid().ToString('N').Substring(0, 10)
 $manila = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTimeOffset]::UtcNow, 'Singapore Standard Time')
-$password = if ($StaffPassword) { [Net.NetworkCredential]::new('', $StaffPassword).Password } else { 'CebuDemo!2026' }
+$password = if ($StaffPassword) { [Net.NetworkCredential]::new('', $StaffPassword).Password } else { 'organizer.2026' }
 
 function Send($Session, $Path, $Body, $Method = 'Post', $Form = $false) {
     $token = Invoke-RestMethod "$api/auth/csrf" -WebSession $Session

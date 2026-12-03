@@ -31,7 +31,7 @@ public class SecurityConfig {
     }
 
     public static boolean isDemoAccount(String username) {
-        return "demo.staff".equals(username) || "demo.door".equals(username);
+        return "demo.staff".equals(username) || "demo.organizer".equals(username) || "demo.door".equals(username);
     }
 
     @Bean
