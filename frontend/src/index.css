@@ -137,6 +137,33 @@ select { appearance: none; padding-right: 2rem; background: var(--surface) url("
 .ticket-lookup-form button { width: 100%; }
 .ticket-lookup-result { text-align: center; }
 .ticket-cancel { color: var(--error); }
+@media screen and (min-width: 800px) {
+  .main:has(.ticket-confirmation, .ticket-lookup-with-result) { padding-block: 1.5rem; }
+  .ticket-confirmation, .ticket-lookup-with-result {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: clamp(1.25rem, 4vw, 3.5rem);
+    width: min(100%, 1000px);
+  }
+  .ticket-confirmation .ticket-page-heading, .ticket-lookup-with-result .ticket-page-heading {
+    text-align: left;
+    margin-top: 0;
+  }
+  .ticket-confirmation .ticket, .ticket-lookup-result .ticket { width: 100%; margin-block: 0; }
+  .ticket-header, .ticket-footer { padding: 1rem 1.25rem; }
+  .ticket-body-with-qr {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    text-align: left;
+  }
+  .ticket-body-with-qr .ticket-qr { width: 180px; margin: 0 auto; }
+  .ticket-body-with-qr .ticket-code code { font-size: 1rem; letter-spacing: 0; }
+  .ticket-cancel { margin-top: .75rem; }
+}
 @media print {
   #root:has(.ticket) > .site-header,
   #root:has(.ticket) > footer,

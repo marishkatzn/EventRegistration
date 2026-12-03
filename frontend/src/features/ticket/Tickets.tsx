@@ -38,20 +38,21 @@ function TicketCard({ ticket, showLookup = false }: { ticket: Ticket; showLookup
       <p>{startDate} · {time(ticket.startsAt)} – {endDate !== startDate && endDate + ', '}{time(ticket.endsAt)} PHT</p>
       <p>{ticket.venue}</p>
     </header>
-    <div className="ticket-body">
-      <span className={'pill ' + ticket.status.toLowerCase()}>{registrationLabels[ticket.status]}</span>
-      {waitlisted && <div className="ticket-position">
-        <span className="eyebrow">Your queue position</span>
-        <strong>{ticket.position == null ? 'Unavailable' : '#' + ticket.position}</strong>
-      </div>}
+    <div className={'ticket-body' + (ticket.qrCode ? ' ticket-body-with-qr' : '')}>
       {ticket.qrCode && <img className="ticket-qr" src={ticket.qrCode} width="218" height="218" alt="QR code for your event ticket" />}
-      <p className="ticket-code"><span className="eyebrow">{waitlisted ? 'Reference code' : 'Ticket code'}</span>
-        <code ref={codeElement}>{ticket.ticketCode}</code></p>
-      <p className="ticket-attendee">{ticket.attendeeName}</p>
-      {waitlisted && <Notice tone="warning">If you’re promoted, use this reference and your registration email to retrieve your QR ticket.</Notice>}
-      {cancelled && <Notice tone="warning">This registration has been cancelled. The code is no longer valid for check-in.</Notice>}
-      {ticket.emailQueued && <Notice tone="success">Confirmation email queued for delivery.</Notice>}
-      {copyMessage && <p role="status">{copyMessage}</p>}
+      <div className="ticket-details">
+        <span className={'pill ' + ticket.status.toLowerCase()}>{registrationLabels[ticket.status]}</span>
+        {waitlisted && <div className="ticket-position">
+          <span className="eyebrow">Your queue position</span>
+          <strong>{ticket.position == null ? 'Unavailable' : '#' + ticket.position}</strong>
+        </div>}
+        <p className="ticket-code"><span className="eyebrow">{waitlisted ? 'Reference code' : 'Ticket code'}</span>
+          <code ref={codeElement}>{ticket.ticketCode}</code></p>
+        <p className="ticket-attendee">{ticket.attendeeName}</p>
+        {waitlisted && <Notice tone="warning">If you’re promoted, use this reference and your registration email to retrieve your QR ticket.</Notice>}
+        {cancelled && <Notice tone="warning">This registration has been cancelled. The code is no longer valid for check-in.</Notice>}
+        {copyMessage && <p role="status">{copyMessage}</p>}
+      </div>
     </div>
     <footer className="ticket-footer">
       {ticket.qrCode && <button type="button" onClick={() => window.print()}>Print ticket</button>}
@@ -71,6 +72,7 @@ export function TicketConfirmation({ ticket }: { ticket: Ticket }) {
       <h1 id="confirmation-title">{waitlisted ? 'You’re on the list.' : 'You’re going!'}</h1>
       <p>{waitlisted ? 'Keep your reference code to check for a promotion.'
         : 'Save your ticket code and present your QR at the entrance.'}</p>
+      {ticket.emailQueued && <Notice tone="success">Confirmation email queued for delivery.</Notice>}
     </div>
     <TicketCard ticket={ticket} showLookup />
   </section>
@@ -102,22 +104,24 @@ export function TicketLookup() {
     catch (failure) { setError(errorMessage(failure)) }
     finally { setBusy(false) }
   }
-  return <div className="ticket-lookup">
-    <div className="ticket-page-heading">
-      <span className="eyebrow">Your access pass</span>
-      <h1>Find my ticket.</h1>
-      <p>Use the code and email from your registration.</p>
+  return <div className={'ticket-lookup' + (ticket ? ' ticket-lookup-with-result' : '')}>
+    <div className="ticket-lookup-controls">
+      <div className="ticket-page-heading">
+        <span className="eyebrow">Your access pass</span>
+        <h1>Find my ticket.</h1>
+        <p>Use the code and email from your registration.</p>
+      </div>
+      <section className="card ticket-lookup-form" aria-label="Ticket lookup">
+        <form onSubmit={submit}>
+          <Field key={prefilledCode} id="lookup-code" name="code" label="Ticket or reference code" defaultValue={prefilledCode}
+            required autoCapitalize="characters" maxLength={40} />
+          <Field id="lookup-email" name="email" label="Email address" required type="email" autoComplete="email" maxLength={254} />
+          {error && <Notice tone="error">{error}</Notice>}
+          <button disabled={busy}>{busy && !ticket ? 'Searching…' : 'Find my ticket'}</button>
+        </form>
+      </section>
     </div>
-    <section className="card ticket-lookup-form" aria-label="Ticket lookup">
-      <form onSubmit={submit}>
-        <Field key={prefilledCode} id="lookup-code" name="code" label="Ticket or reference code" defaultValue={prefilledCode}
-          required autoCapitalize="characters" maxLength={40} />
-        <Field id="lookup-email" name="email" label="Email address" required type="email" autoComplete="email" maxLength={254} />
-        <button disabled={busy}>{busy && !ticket ? 'Searching…' : 'Find my ticket'}</button>
-      </form>
-    </section>
     <div className="ticket-lookup-result" aria-live="polite">
-      {error && <Notice tone="error">{error}</Notice>}
       {ticket && <TicketCard key={ticket.ticketCode} ticket={ticket} />}
       {(ticket?.status === 'CONFIRMED' || ticket?.status === 'WAITLISTED') &&
         <button type="button" className="secondary ticket-cancel" disabled={busy} onClick={cancel}>
