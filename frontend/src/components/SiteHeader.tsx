@@ -22,8 +22,8 @@ export function SiteHeader() {
       <Brand />
       <nav className="public-nav" aria-label="Public navigation">
         <NavLink to="/" end>Browse events</NavLink>
-        <NavLink to="/tickets">Find my ticket</NavLink>
-        <NavLink className="button dark-button" to="/staff/sign-in">Staff sign-in</NavLink>
+        <NavLink to="/tickets" reloadDocument>Find Ticket</NavLink>
+        <NavLink className="button dark-button" to="/staff/sign-in" reloadDocument>Staff Login</NavLink>
       </nav>
     </div>
   </header>

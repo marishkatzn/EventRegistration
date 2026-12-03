@@ -22,6 +22,7 @@ const staffLinks = [
 
 export function StaffGate() {
   const [session, setSession] = useState<StaffSession | 'signedOut' | 'error'>()
+  const [sessionAttempt, setSessionAttempt] = useState(0)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -42,7 +43,7 @@ export function StaffGate() {
       return Promise.reject(failure)
     })
     return () => { controller.abort(); api.interceptors.response.eject(interceptor) }
-  }, [])
+  }, [sessionAttempt])
 
   async function logout() {
     setBusy(true); setError('')
@@ -52,7 +53,13 @@ export function StaffGate() {
   }
 
   if (!session) return <div className="shell main"><Notice>Checking staff session…</Notice></div>
-  if (session === 'error') return <div className="shell main"><Notice tone="error">Could not verify your session. Refresh to try again.</Notice></div>
+  if (session === 'error') return <div className="shell main">
+    <Notice tone="error">Could not verify your session.</Notice>
+    <button type="button" onClick={() => {
+      setSession(undefined)
+      setSessionAttempt(attempt => attempt + 1)
+    }}>Try again</button>
+  </div>
   if (session === 'signedOut') return <Navigate to="/staff/sign-in" state={{ from: location.pathname + location.search }} replace />
   const checkIn = location.pathname.replace(/\/$/, '') === '/staff/check-in'
   if (!organizer && !checkIn) {

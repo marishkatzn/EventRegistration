@@ -55,7 +55,7 @@ function TicketCard({ ticket, showLookup = false }: { ticket: Ticket; showLookup
     </div>
     <footer className="ticket-footer">
       {ticket.qrCode && <button type="button" onClick={() => window.print()}>Print ticket</button>}
-      {showLookup && <Link className={'button' + (waitlisted ? '' : ' secondary')} to="/tickets">
+      {showLookup && <Link className={'button' + (waitlisted ? '' : ' secondary')} to="/tickets" reloadDocument>
         {waitlisted ? 'Check my status' : 'Find my ticket'}
       </Link>}
       <button type="button" className="secondary" onClick={() => void copyCode()}>Copy code</button>

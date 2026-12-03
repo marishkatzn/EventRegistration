@@ -108,6 +108,8 @@ try {
   const body = mimeText(message.mime)
   assert.ok(body.includes(confirmedEvent.title) && body.includes('Sandbox Hall') && body.includes('Asia/Manila'))
   assert.ok(body.includes(ticket.ticketCode) && body.includes('https://events.example.com/tickets'))
+  assert.match(message.mime, /Content-Type: image\/png/i)
+  assert.match(message.mime, /filename="?ticket-qr\.png/i)
   console.log('PASS local SMTP confirmation content and retrieval instructions')
 
   const rejectedReg = attendee('no-confirmation')
@@ -123,6 +125,7 @@ try {
   const promotion = await waitFor(() => messages.find(row => row.address === queued.email), 'promotion email')
   assert.ok(mimeText(promotion.mime).includes('Your waitlist spot is confirmed'))
   assert.ok(mimeText(promotion.mime).includes(reference.ticketCode))
+  assert.match(promotion.mime, /filename="?ticket-qr\.png/i)
   console.log('PASS local SMTP promotion message uses the existing reference')
 
   const failureEvent = expected(await send('/staff/events', event('SMTP failure verification ' + tag)), 201)

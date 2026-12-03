@@ -1,10 +1,12 @@
 package com.eventregistration.backend.notification;
 
+import com.eventregistration.backend.ticket.TicketService;
 import jakarta.mail.MessagingException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.*;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -107,10 +109,12 @@ public class EmailDispatcher {
         message.setSubject(heading);
         String plain = heading + "\n" + d.name() + "\n" + d.title() + "\n" + d.start() + " – " + d.end()
                 + " (Asia/Manila)\n" + d.venue() + "\nTicket code: " + d.code()
-                + "\nRetrieve your QR at " + link + " using this code and your registration email.";
+                + "\nShow the attached QR ticket at check-in. You can also retrieve your QR at " + link
+                + " using this code and your registration email.";
         String html = template.formatted(heading, escape(d.name()), escape(d.title()), escape(d.start()),
                 escape(d.end()), escape(d.venue()), escape(d.code()), escape(link));
         message.setText(plain, html);
+        message.addAttachment("ticket-qr.png", new ByteArrayResource(TicketService.qrPng(d.code())), "image/png");
         mail.send(message.getMimeMessage());
     }
 

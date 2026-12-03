@@ -1,4 +1,5 @@
-import { Link, Route, Routes, useMatch } from 'react-router'
+import { useLayoutEffect, useRef } from 'react'
+import { Link, Route, Routes, useLocation, useMatch } from 'react-router'
 import { SiteHeader } from './components/SiteHeader'
 import { Browse, EventDetails } from './features/event/Events'
 import { TicketLookup } from './features/ticket/Tickets'
@@ -12,11 +13,24 @@ import { AuditLogs } from './features/staff/AuditLogs'
 import { Attendees } from './features/staff/Attendees'
 
 export default function App() {
+  const { pathname, hash } = useLocation()
+  const previousPath = useRef(pathname)
+  const main = useRef<HTMLElement>(null)
   const staffWorkspace = !!useMatch('/staff/*') && !useMatch('/staff/sign-in')
+
+  useLayoutEffect(() => {
+    if (previousPath.current === pathname) return
+    previousPath.current = pathname
+    main.current?.focus({ preventScroll: true })
+    const target = hash && document.getElementById(hash.slice(1))
+    if (target) target.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [pathname, hash])
+
   return <>
     <a className="skip-link" href="#main-content">Skip to content</a>
     {!staffWorkspace && <SiteHeader />}
-    <main id="main-content" className={staffWorkspace ? 'workspace-host' : 'shell main'} tabIndex={-1}><Routes>
+    <main ref={main} id="main-content" className={staffWorkspace ? 'workspace-host' : 'shell main'} tabIndex={-1}><Routes>
       <Route index element={<Browse />} />
       <Route path="/events/:id" element={<EventDetails />} />
       <Route path="/tickets" element={<TicketLookup />} />

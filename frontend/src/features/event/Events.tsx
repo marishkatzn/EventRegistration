@@ -74,7 +74,7 @@ export function Browse() {
         <p>Find something worth showing up for. Register in seconds and get in with a single scan.</p>
         <div className="actions">
           <a className="button" href="#events">Explore events <ArrowRight size={17} aria-hidden="true" /></a>
-          <Link className="button hero-outline" to="/tickets">Find my ticket</Link>
+          <Link className="button hero-outline" to="/tickets" reloadDocument>Find my ticket</Link>
         </div>
       </div>
       <div className="hero-art" aria-hidden="true">

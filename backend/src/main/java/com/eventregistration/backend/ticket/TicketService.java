@@ -66,11 +66,15 @@ public class TicketService {
     }
 
     String qr(String code) {
+        return "data:image/png;base64," + Base64.getEncoder().encodeToString(qrPng(code));
+    }
+
+    public static byte[] qrPng(String code) {
         try {
             var matrix = new QRCodeWriter().encode(code, BarcodeFormat.QR_CODE, 300, 300);
             var png = new ByteArrayOutputStream();
             MatrixToImageWriter.writeToStream(matrix, "PNG", png);
-            return "data:image/png;base64," + Base64.getEncoder().encodeToString(png.toByteArray());
+            return png.toByteArray();
         } catch (IOException | WriterException error) {
             throw new IllegalStateException("Could not generate ticket QR", error);
         }
