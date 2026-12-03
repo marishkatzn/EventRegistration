@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Field, Notice } from '../../components/UI'
 import { errorMessage, post } from '../../services/api'
 import { registrationLabels, type Ticket } from '../../types/models'
@@ -77,6 +77,9 @@ export function TicketConfirmation({ ticket }: { ticket: Ticket }) {
 }
 
 export function TicketLookup() {
+  const { hash } = useLocation()
+  const linkedCode = new URLSearchParams(hash.slice(1)).get('code')?.trim().toUpperCase() ?? ''
+  const prefilledCode = /^(EVT|DEMO)-[0-9A-F]{32}$/.test(linkedCode) ? linkedCode : ''
   const [ticket, setTicket] = useState<Ticket>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -107,7 +110,8 @@ export function TicketLookup() {
     </div>
     <section className="card ticket-lookup-form" aria-label="Ticket lookup">
       <form onSubmit={submit}>
-        <Field id="lookup-code" name="code" label="Ticket or reference code" required autoCapitalize="characters" maxLength={40} />
+        <Field key={prefilledCode} id="lookup-code" name="code" label="Ticket or reference code" defaultValue={prefilledCode}
+          required autoCapitalize="characters" maxLength={40} />
         <Field id="lookup-email" name="email" label="Email address" required type="email" autoComplete="email" maxLength={254} />
         <button disabled={busy}>{busy && !ticket ? 'Searching…' : 'Find my ticket'}</button>
       </form>

@@ -107,14 +107,17 @@ public class EmailDispatcher {
         message.setFrom(from);
         message.setTo(d.email());
         message.setSubject(heading);
+        String ticketLink = link + "#code=" + d.code();
         String plain = heading + "\n" + d.name() + "\n" + d.title() + "\n" + d.start() + " – " + d.end()
                 + " (Asia/Manila)\n" + d.venue() + "\nTicket code: " + d.code()
-                + "\nShow the attached QR ticket at check-in. You can also retrieve your QR at " + link
-                + " using this code and your registration email.";
+                + "\nShow the attached QR ticket at check-in. You can also retrieve your QR at " + ticketLink
+                + " using your registration email.";
         String html = template.formatted(heading, escape(d.name()), escape(d.title()), escape(d.start()),
-                escape(d.end()), escape(d.venue()), escape(d.code()), escape(link));
+                escape(d.end()), escape(d.venue()), escape(d.code()), escape(ticketLink));
         message.setText(plain, html);
-        message.addAttachment("ticket-qr.png", new ByteArrayResource(TicketService.qrPng(d.code())), "image/png");
+        var qr = new ByteArrayResource(TicketService.qrPng(d.code()));
+        message.addInline("ticket-qr", qr, "image/png");
+        message.addAttachment("ticket-qr.png", qr, "image/png");
         mail.send(message.getMimeMessage());
     }
 
