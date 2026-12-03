@@ -66,16 +66,17 @@ export function StaffGate() {
     }}>Try again</button>
   </div>
   if (session === 'signedOut') return <Navigate to="/staff/sign-in" state={{ from: location.pathname + location.search }} replace />
-  const checkIn = location.pathname.replace(/\/$/, '') === '/staff/check-in'
-  if (!organizer && !checkIn) {
-    return <Navigate to="/staff/check-in" state={{ denied: location.pathname !== '/staff' }} replace />
+  const staffPath = location.pathname.replace(/\/$/, '')
+  if (!organizer && staffPath !== '/staff/check-in') {
+    const blockedPage = staffPath !== '/staff' && !location.state?.afterSignIn ? staffPath : undefined
+    return <Navigate to="/staff/check-in" state={{ blockedPage }} replace />
   }
   if (!organizer) return <div className="door-workspace">
     <header className="door-header"><Brand />
       <button className="secondary" disabled={busy} onClick={logout}>Sign out</button>
     </header>
     <div className="door-content">
-      {location.state?.denied && <Notice tone="error">Access denied. This page requires an Organizer account.</Notice>}
+      {location.state?.blockedPage && <Notice tone="warning">The page you requested requires an Organizer account. You can check in attendees here.</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
       <Outlet context={session} />
     </div>
@@ -126,7 +127,7 @@ export function SignIn() {
       }))
       const from = location.state?.from
       navigate(typeof from === 'string' && /^\/staff\/(attendees|events|waitlist|check-in|accounts|audit)(\?|$)/.test(from)
-        ? from : '/staff', { replace: true })
+        ? from : '/staff', { replace: true, state: { afterSignIn: true } })
     } catch (failure) {
       setError(axios.isAxiosError(failure) && failure.response?.status === 401
         ? 'Invalid username or password' : errorMessage(failure))
