@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router'
 import { CalendarDays, ClipboardList, LayoutDashboard, ListOrdered, Menu, ScanLine, ShieldCheck, Users, UserRoundCog } from 'lucide-react'
 import { Field, Notice } from '../../components/UI'
@@ -26,9 +26,14 @@ export function StaffGate() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const workspace = useRef<HTMLDivElement>(null)
   const location = useLocation()
   const organizer = typeof session === 'object' && session.role === 'ORGANIZER'
   const { data: accounts } = useApi<StaffAccount[]>(organizer ? '/staff/accounts' : '')
+
+  useLayoutEffect(() => {
+    workspace.current?.scrollTo(0, 0)
+  }, [location.pathname])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -96,7 +101,7 @@ export function StaffGate() {
         <button type="button" className="secondary" disabled={busy} onClick={logout}>Sign out</button>
       </div>
     </aside>
-    <div className="workspace-main">
+    <div className="workspace-main" ref={workspace}>
       <header className="workspace-top"><span>Workspace / <strong>{activePage?.title ?? 'Overview'}</strong></span><span>Cebu · Asia/Manila</span></header>
       <div className="workspace-body">
         {error && <Notice tone="error">{error}</Notice>}

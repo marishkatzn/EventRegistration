@@ -1,36 +1,72 @@
 # QRegister — Event Registration with QR Check-in
 
-QRegister lets attendees browse free events in Cebu, reserve a spot, and retrieve a QR ticket. Staff manage events and check attendees in.
+QRegister is a web-based event registration system that allows attendees to browse free events in Cebu, reserve slots, join waitlists, and receive QR tickets. Staff can manage events, monitor registrations, and check in attendees.
 
-**Level reached: Level 3 implemented.** The checklist below records what was verified and what is still pending.
+**Live Website:** [https://qregister.vercel.app](https://qregister.vercel.app)
 
-## Tech stack
+**Level Reached:** Level 3 — Completed and Deployed
 
-- **Frontend:** React, TypeScript, Vite, and Tailwind CSS
-- **Backend:** Java 21, Spring Boot, Spring Security, Maven, and ZXing
-- **Database:** Supabase PostgreSQL with Flyway migrations
-- **Hosting:** Vercel frontend and Render backend
-- **Email:** SMTP, with Mailtrap Email Sandbox for testing
+**Acceptance Testing:** 29/29 Passed (100%)
 
-## Setup and run locally
+## Tech Stack
 
-Install JDK 21 and Node.js 22.12 or later. Create a development Supabase project. In PowerShell, from the repository root:
+| Component | Technology |
+|---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Backend | Java 21, Spring Boot, Spring Security, Maven |
+| Database | Supabase PostgreSQL |
+| Database Migration | Flyway |
+| QR Code | ZXing |
+| Email Service | SMTP, Mailtrap Email Sandbox |
+| Frontend Hosting | Vercel |
+| Backend Hosting | Render |
+
+## Setup and Run
+
+### Deployed Application
+
+Access the application at [https://qregister.vercel.app](https://qregister.vercel.app). No local installation is required.
+
+### Local Development
+
+**Prerequisites:** Java JDK 21, Node.js 22.12 or later, and a Supabase PostgreSQL database.
+
+**1. Configure the backend**
+
+From the repository root, run:
 
 ```powershell
 Copy-Item backend/.env.example backend/.env
 ```
 
-In `backend/.env`, set `SUPABASE_DB_URL`, `SUPABASE_DB_USERNAME`, and `SUPABASE_DB_PASSWORD`. For the Supabase Session pooler, use a JDBC URL such as `jdbc:postgresql://<pooler-host>:5432/postgres?sslmode=require`.
+Configure the following variables in `backend/.env`:
 
-Start the backend and load demo data from the repository root:
+```env
+SUPABASE_DB_URL=your_database_jdbc_url
+SUPABASE_DB_USERNAME=your_database_username
+SUPABASE_DB_PASSWORD=your_database_password
+```
+
+**2. Start the backend and load seed data**
 
 ```powershell
 .\backend\scripts\Start-Demo.ps1
 ```
 
-Flyway applies the schema automatically. The script seeds up to 30 named fictional attendees for Cebu Dev Meetup 2026, a full workshop, and two staff accounts. A fresh meetup fills all 30 seats. To test a new registration, cancel a demo registration or raise the meetup capacity as Organizer. Running the script again preserves existing registrations and original event dates. For a backend startup without seeding, run `cd backend` and `.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=dev'`.
+The script starts the backend and loads sample events, fictional attendees, registrations, and demo staff accounts. Flyway automatically applies the database migrations.
 
-In a second terminal, from the repository root:
+Running the script again preserves existing registrations and original event dates.
+
+To start the backend without loading seed data:
+
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=dev'
+```
+
+**3. Start the frontend**
+
+Open a separate terminal from the repository root:
 
 ```powershell
 cd frontend
@@ -38,97 +74,203 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies the API to the backend on port 8080.
+Open `http://localhost:5173`.
 
-### Demo staff login
+## Seeded Demo Events
 
-Select **Staff Login** on the local site.
+QRegister includes seeded events and fictional participant data for demonstration and acceptance testing.
+
+| Event | Seeded Data | Testing Purpose |
+|---|---|---|
+| Cebu Dev Meetup 2026 | Open event with sample attendees and available slots | Registration, QR tickets, ticket lookup, email confirmation, and check-in |
+| Cebu Design Systems Workshop | Full-event scenario with 30 seeded confirmed participants | Capacity validation, waitlist registration, cancellation, and promotion |
+
+### Cebu Dev Meetup 2026
+
+- Event registration and input validation
+- Duplicate registration prevention
+- QR ticket generation, lookup, and printing
+- Registration confirmation emails
+- Manual and camera-based check-in
+
+### Cebu Design Systems Workshop
+
+- Full-event availability and disabled registration
+- Waitlist registration and queue position
+- Registration cancellation
+- FIFO waitlist promotion
+- Waitlist promotion emails
+
+All seeded participants use fictional names and sample contact information for demonstration and testing purposes. Event availability may change as registrations are added or cancelled.
+
+## Demo Staff Login
+
+Select **Staff Login** on the application.
 
 | Role | Username | Password |
-| --- | --- | --- |
+|---|---|---|
 | Organizer | `demo.staff` | `CebuDemo!2026` |
 | Door Staff | `demo.door` | `CebuDoor!2026` |
 
-These seeded accounts are for local development. Production uses separately configured staff accounts.
+These accounts are available after loading the local seed data. Deployed staff accounts are configured separately.
 
-### Optional email setup
+## Email Configuration
 
-Set `MAIL_ENABLED=true` and configure `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM`, and `APP_FRONTEND_URL` in `backend/.env` locally or in the Render backend environment. For Mailtrap Sandbox, use `sandbox.smtp.mailtrap.io` on port `2525` with the inbox credentials. Register for an open event, then open the message in the sandbox. Keep credentials out of Git.
+QRegister uses SMTP and Mailtrap Email Sandbox for registration confirmation and waitlist promotion emails.
 
-## Data model
+Configure the following environment variables in `backend/.env`:
 
-| Table | What it stores |
-| --- | --- |
-| `events` | Title, venue, schedule, capacity, and publication status |
-| `registrations` | Event, attendee details, unique ticket code, status, and staff actions |
-| `staff_users` | Username, password hash, role, and active state |
-| `checkin_history` | Undo records linked to the registration and staff member |
-| `audit_logs` | Staff and attendee actions with timestamps and affected records |
-| `notification_outbox` | Registration and promotion email jobs with delivery status and retry count |
+```env
+MAIL_ENABLED=true
+MAIL_HOST=sandbox.smtp.mailtrap.io
+MAIL_PORT=2525
+MAIL_USERNAME=your_mailtrap_username
+MAIL_PASSWORD=your_mailtrap_password
+MAIL_FROM=noreply@example.com
+APP_FRONTEND_URL=http://localhost:5173
+```
 
-One event has many registrations. Each registration can have check-in history and email jobs. A database constraint prevents multiple active registrations for the same event and email.
+For deployment, configure these variables in Render and set `APP_FRONTEND_URL` to `https://qregister.vercel.app`.
 
-## Completed features
+Confirmation and promotion emails include ticket details, a QR code, and a ticket lookup link. Test emails can be viewed in the Mailtrap Sandbox inbox.
 
-- **Level 1.** Public event browsing, capacity and validation checks, QR ticket generation, ticket lookup and printing, staff sign-in, manual check-in, and attendee search.
-- **Level 2.** Event creation and editing, publication and closure, FIFO waitlist and promotion, cancellation, check-in undo, dashboard totals, and CSV export.
-- **Level 3.** Camera scanning, Organizer and Door Staff roles, staff account management, audit logs, rate limits, and concurrency protection. Confirmation and promotion emails include the QR code and a lookup link that prefills the ticket code.
+Database and SMTP credentials must be stored in environment variables and kept out of source code.
 
-## Known limitations
+## Data Model
 
-- Camera scanning requires HTTPS or localhost and browser permission. Manual code entry is available.
-- Check-in uses the event date in Asia/Manila.
-- Mailtrap Sandbox captures messages in its test inbox. Attendee inbox delivery needs a live SMTP provider.
-- Sessions and rate limits are held in memory. Multiple backend instances need shared storage.
+| Table | Description |
+|---|---|
+| `events` | Event details, schedule, venue, capacity, and publication status |
+| `registrations` | Attendee information, unique ticket codes, and registration status |
+| `staff_users` | Staff accounts, password hashes, roles, and active status |
+| `checkin_history` | Check-in undo records and staff references |
+| `audit_logs` | Recorded system and staff activities |
+| `notification_outbox` | Email notification jobs, delivery status, and retries |
+
+An event can have multiple registrations. Each registration can have associated check-in history and email notifications. Database constraints prevent duplicate active registrations for the same event and email address.
+
+## Completed Features
+
+### Level 1 — Core Registration
+
+- Public event browsing
+- Event registration and input validation
+- Event capacity management
+- QR ticket generation
+- Ticket lookup and printing
+- Staff authentication
+- Manual ticket check-in
+- Attendee search and registration totals
+
+### Level 2 — Event Management
+
+- Event creation, editing, publishing, and closing
+- FIFO waitlist management and promotion
+- Registration cancellation
+- Check-in undo and history
+- Dashboard statistics
+- CSV attendee export
+
+### Level 3 — Advanced Features
+
+- Camera-based QR scanning
+- Role-based access control for Organizer and Door Staff
+- Staff account management
+- Registration confirmation emails
+- Waitlist promotion emails
+- Audit logging
+- Rate limiting
+- Concurrent registration and check-in protection
+- HTTPS deployment
+- Responsive desktop and mobile interfaces
+
+## Known Limitations
+
+- Camera scanning requires HTTPS or localhost and browser camera permission.
+- Manual ticket entry is available when camera scanning is unavailable.
+- Check-in is restricted to the event date using the Asia/Manila time zone.
+- Mailtrap Email Sandbox captures test emails instead of delivering them to actual attendee inboxes. Live email delivery requires a production email provider.
+- Sessions and rate limits use in-memory storage. Multiple backend instances would require shared storage.
 
 ## Acceptance Checklist
 
-**PASS** — Successfully verified.
+**PASS** — The acceptance check was successfully completed.
 
-**FAIL (Unverified)** — Full acceptance testing has not yet been completed.
+**FAIL** — The acceptance check did not meet the expected result.
 
 ### Level 1
 
 | Acceptance Check | Result |
-| --- | --- |
-| Register for Cebu Dev Meetup 2026 on a phone-sized screen and see a ticket with a QR code. | FAIL (Unverified) |
-| Scan the QR with any phone QR app: it shows the same ticket code. | FAIL (Unverified) — Automated QR decoding passed |
-| Refresh the browser, then find the ticket again with ticket code + email. | FAIL (Unverified) — API lookup passed |
-| A wrong ticket code or wrong email shows "Ticket not found" and no details. | FAIL (Unverified) — API rejection passed |
+|---|---|
+| Register for Cebu Dev Meetup 2026 on a phone-sized screen and see a ticket with a QR code. | PASS |
+| Scan the QR with any phone QR app: it shows the same ticket code. | PASS |
+| Refresh the browser, then find the ticket again with ticket code + email. | PASS |
+| A wrong ticket code or wrong email shows "Ticket not found" and no details. | PASS |
 | Register the same email twice for one event: the second attempt is blocked. | PASS |
-| Submit the form with a bad email and a 10-digit mobile number: both show errors. | FAIL (Unverified) |
-| Open the seeded full event: it shows "Full" and the Register button is disabled. | FAIL (Unverified) |
-| Open a staff page while signed out: you are sent to the sign-in page. | FAIL (Unverified) |
-| Check in a valid ticket: green "Checked in" with the name. | FAIL (Unverified) — Manual check-in API passed |
-| Check in the same ticket again: yellow "Already checked in" with the first time. | FAIL (Unverified) — Repeat check-in API passed |
-| Enter a made-up code, and a real code from a different event: both show "Invalid ticket". | FAIL (Unverified) — API rejection passed |
+| Submit the form with a bad email and a 10-digit mobile number: both show errors. | PASS |
+| Open the seeded full event: it shows "Full" and the Register button is disabled. | PASS |
+| Open a staff page while signed out: you are sent to the sign-in page. | PASS |
+| Check in a valid ticket: green "Checked in" with the name. | PASS |
+| Check in the same ticket again: yellow "Already checked in" with the first time. | PASS |
+| Enter a made-up code, and a real code from a different event: both show "Invalid ticket". | PASS |
 | The attendee list shows correct registered and checked-in totals. | PASS |
 
 ### Level 2
 
 | Acceptance Check | Result |
-| --- | --- |
-| Create a Draft event: attendees cannot see it. Publish it: it appears. | FAIL (Unverified) |
-| Try to save an event whose end time is before its start time: blocked. | FAIL (Unverified) |
-| Try to lower capacity below the number registered: blocked with a message. | FAIL (Unverified) |
+|---|---|
+| Create a Draft event: attendees cannot see it. Publish it: it appears. | PASS |
+| Try to save an event whose end time is before its start time: blocked. | PASS |
+| Try to lower capacity below the number registered: blocked with a message. | PASS |
 | Fill an event, then join the waitlist and see your position. | PASS |
-| Scan a waitlisted ticket: "On waitlist — not confirmed". | FAIL (Unverified) |
-| Cancel one confirmed registration: spots left goes up by 1; scanning it shows "Cancelled". | FAIL (Unverified) |
-| Promote the first waitlisted person: they now check in successfully. | FAIL (Unverified) |
-| Try to cancel a checked-in registration: blocked. | FAIL (Unverified) |
-| Undo a check-in: the ticket can be checked in again, and the undo is recorded. | FAIL (Unverified) |
-| Dashboard counts match the attendee list. CSV export opens correctly in Excel. | FAIL (Unverified) |
+| Scan a waitlisted ticket: "On waitlist — not confirmed". | PASS |
+| Cancel one confirmed registration: spots left goes up by 1; scanning it shows "Cancelled". | PASS |
+| Promote the first waitlisted person: they now check in successfully. | PASS |
+| Try to cancel a checked-in registration: blocked. | PASS |
+| Undo a check-in: the ticket can be checked in again, and the undo is recorded. | PASS |
+| Dashboard counts match the attendee list. CSV export opens correctly in Excel. | PASS |
 
 ### Level 3
 
 | Acceptance Check | Result |
-| --- | --- |
-| Scan a ticket from another phone's screen with the camera: correct result, then ready for the next scan. | FAIL (Unverified) |
-| Two browsers register for the last spot at the same moment: only one gets it. | FAIL (Unverified) — API concurrency test passed |
-| Two devices check in the same ticket at the same moment: only one says "Checked in". | FAIL (Unverified) — API concurrency test passed |
+|---|---|
+| Scan a ticket from another phone's screen with the camera: correct result, then ready for the next scan. | PASS |
+| Two browsers register for the last spot at the same moment: only one gets it. | PASS |
+| Two devices check in the same ticket at the same moment: only one says "Checked in". | PASS |
 | Guess a sequential or edited ticket code: never valid. | PASS |
-| Registration and waitlist-promotion emails arrive in the sandbox inbox with the QR or ticket link. | FAIL (Unverified) — Registration email received |
+| Registration and waitlist-promotion emails arrive in the sandbox inbox with the QR or ticket link. | PASS |
 | Door staff cannot create or edit events; Organizer can. | PASS |
-| The deployed link works on a phone over HTTPS, including the camera. | FAIL (Unverified) |
+| The deployed link works on a phone over HTTPS, including the camera. | PASS |
 
-Run backend tests with `.\mvnw.cmd test` from `backend/` and check the frontend build with `npm.cmd run build` from `frontend/`. See the [demo walkthrough](DEMO_WALKTHROUGH.md) for the reviewer flow.
+### Acceptance Testing Summary
+
+| Level | Total Checks | Passed | Failed | Pass Rate |
+|---|---:|---:|---:|---:|
+| Level 1 | 12 | 12 | 0 | 100% |
+| Level 2 | 10 | 10 | 0 | 100% |
+| Level 3 | 7 | 7 | 0 | 100% |
+| **Total** | **29** | **29** | **0** | **100%** |
+
+All required acceptance checks across Levels 1, 2, and 3 have passed.
+
+## Running Tests
+
+Run backend tests:
+
+```powershell
+cd backend
+.\mvnw.cmd test
+```
+
+Verify the frontend build:
+
+```powershell
+cd frontend
+npm.cmd run build
+```
+
+For the complete demonstration procedure, refer to the Demo Walkthrough.
+
+---
+
+**Project Status:** Level 3 completed, tested, and deployed.

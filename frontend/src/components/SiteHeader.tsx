@@ -21,8 +21,8 @@ export function SiteHeader() {
     <div className="shell header-inner">
       <Brand />
       <nav className="public-nav" aria-label="Public navigation">
-        <NavLink to="/" end>Browse events</NavLink>
-        <NavLink to="/tickets" reloadDocument>Find Ticket</NavLink>
+        <NavLink className="button secondary" to="/" end>Browse events</NavLink>
+        <NavLink className="button secondary" to="/tickets" reloadDocument>Find Ticket</NavLink>
         <NavLink className="button dark-button" to="/staff/sign-in" reloadDocument>Staff Login</NavLink>
       </nav>
     </div>

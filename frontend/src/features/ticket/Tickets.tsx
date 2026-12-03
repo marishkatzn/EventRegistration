@@ -4,6 +4,7 @@ import { Field, Notice } from '../../components/UI'
 import { errorMessage, post } from '../../services/api'
 import { registrationLabels, type Ticket } from '../../types/models'
 import { date, time } from '../../utils/dates'
+import { emailError } from '../../utils/email'
 
 function TicketCard({ ticket, showLookup = false }: { ticket: Ticket; showLookup?: boolean }) {
   const [copyMessage, setCopyMessage] = useState('')
@@ -84,6 +85,7 @@ export function TicketLookup() {
   const prefilledCode = /^(EVT|DEMO)-[0-9A-F]{32}$/.test(linkedCode) ? linkedCode : ''
   const [ticket, setTicket] = useState<Ticket>()
   const [error, setError] = useState('')
+  const [fields, setFields] = useState<{ code?: string; email?: string }>({})
   const [busy, setBusy] = useState(false)
   const [ownership, setOwnership] = useState<{ ticketCode: FormDataEntryValue | null; email: FormDataEntryValue | null }>()
   async function cancel() {
@@ -98,8 +100,12 @@ export function TicketLookup() {
     const data = new FormData(event.currentTarget)
     setTicket(undefined)
     setError('')
+    const lookup = { ticketCode: String(data.get('code') ?? '').trim(), email: String(data.get('email') ?? '').trim() }
+    const code = lookup.ticketCode ? undefined : 'Enter your ticket or reference code'
+    const email = emailError(lookup.email)
+    setFields({ code, email })
+    if (code || email) return
     setBusy(true)
-    const lookup = { ticketCode: data.get('code'), email: data.get('email') }
     try { setTicket(await post<Ticket>('/tickets/lookup', lookup)); setOwnership(lookup) }
     catch (failure) { setError(errorMessage(failure)) }
     finally { setBusy(false) }
@@ -112,10 +118,10 @@ export function TicketLookup() {
         <p>Use the code and email from your registration.</p>
       </div>
       <section className="card ticket-lookup-form" aria-label="Ticket lookup">
-        <form onSubmit={submit}>
+        <form onSubmit={submit} noValidate>
           <Field key={prefilledCode} id="lookup-code" name="code" label="Ticket or reference code" defaultValue={prefilledCode}
-            required autoCapitalize="characters" maxLength={40} />
-          <Field id="lookup-email" name="email" label="Email address" required type="email" autoComplete="email" maxLength={254} />
+            required autoCapitalize="characters" maxLength={40} error={fields.code} />
+          <Field id="lookup-email" name="email" label="Email address" required type="email" autoComplete="email" maxLength={254} error={fields.email} />
           {error && <Notice tone="error">{error}</Notice>}
           <button disabled={busy}>{busy && !ticket ? 'Searching…' : 'Find my ticket'}</button>
         </form>

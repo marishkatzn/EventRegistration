@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Field, Notice } from '../../components/UI'
 import { errorMessage, fieldErrors, post } from '../../services/api'
 import type { Ticket } from '../../types/models'
+import { emailError } from '../../utils/email'
 
 export function Register({ eventId, waitlist = false, onTicket }: {
   eventId: string; waitlist?: boolean; onTicket: (ticket: Ticket) => void
@@ -18,7 +19,8 @@ export function Register({ eventId, waitlist = false, onTicket }: {
     const mobile = String(form.get('mobile')).trim()
     const next: Record<string, string> = {}
     if (!fullName) next.fullName = 'Enter your full name'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) next.email = 'Enter a valid email address'
+    const invalidEmail = emailError(email)
+    if (invalidEmail) next.email = invalidEmail
     if (!/^09[0-9]{9}$/.test(mobile)) next.mobile = 'Enter an 11-digit number starting with 09'
     setErrors(next)
     setError('')

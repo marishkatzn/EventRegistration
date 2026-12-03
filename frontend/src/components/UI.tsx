@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import { CalendarDays, MapPin } from 'lucide-react'
 import { date, time } from '../utils/dates'
 
@@ -6,10 +6,21 @@ export function Notice({ children, tone = 'neutral' }: { children: ReactNode; to
   return <div className={'notice ' + tone} role={tone === 'error' ? 'alert' : 'status'}>{children}</div>
 }
 
-export function Field({ label, error, id, ...props }: ComponentProps<'input'> & { label: string; error?: string }) {
+export function Field({ label, error, id, type, ...props }: ComponentProps<'input'> & { label: string; error?: string }) {
+  const [passwordVisible, setPasswordVisible] = useState(false)
+  const isPassword = type === 'password'
+  const input = <input {...props} id={id} type={isPassword && passwordVisible ? 'text' : type}
+    aria-invalid={!!error} aria-describedby={error ? id + '-error' : undefined} />
   return <div className="field">
     <label htmlFor={id}>{label}</label>
-    <input {...props} id={id} aria-invalid={!!error} aria-describedby={error ? id + '-error' : undefined} />
+    {isPassword ? <div className="password-field">
+      {input}
+      <button type="button" className="secondary" aria-controls={id} disabled={props.disabled}
+        aria-label={passwordVisible ? 'Hide password' : 'Show password'}
+        onClick={() => setPasswordVisible(visible => !visible)}>
+        {passwordVisible ? 'Hide' : 'Show'}
+      </button>
+    </div> : input}
     {error && <small id={id + '-error'}>{error}</small>}
   </div>
 }

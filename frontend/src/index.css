@@ -49,9 +49,8 @@ a { color: var(--text); }
 nav { gap: .3rem; flex-wrap: wrap; }
 nav a { color: var(--text-secondary); font-weight: 650; padding: .55rem .75rem; border-radius: var(--radius); min-height: var(--control-size); }
 nav a:hover, nav a.active { color: var(--text); background: var(--accent-soft); }
-.public-nav { gap: 1.5rem; font-size: .875rem; }
-.public-nav a:not(.button) { padding-inline: 0; background: transparent; color: var(--text); }
-.public-nav a:not(.button):hover { text-decoration: underline; text-underline-offset: .25rem; }
+.public-nav { gap: .5rem; font-size: .875rem; }
+.public-nav .secondary.active { background: var(--accent-soft); border-color: var(--accent-hover); }
 .public-nav .dark-button { background: var(--dark); color: var(--surface); }
 .public-nav .dark-button:hover { background: var(--dark-surface); }
 footer { border-top: 1px solid var(--border); background: var(--surface); padding-block: 1.2rem; color: var(--text-secondary); font-size: .9rem; }
@@ -91,6 +90,8 @@ button.secondary:hover:not(:disabled), .button.secondary:hover { background: var
 form { display: grid; gap: .9rem; justify-items: start; }
 form > .field, form > .notice { width: 100%; }
 .field { display: grid; gap: .35rem; }
+.password-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+.password-field input::-ms-reveal { display: none; }
 label { font-weight: 680; }
 input, select, textarea { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: .65rem .7rem; min-width: 0; }
 input:not([type=checkbox]), select, textarea { width: 100%; min-height: var(--control-size); }
@@ -293,7 +294,7 @@ progress { display: block; width: 100%; margin: .3rem 0 .9rem; accent-color: var
 @media (max-width: 480px) {
   .shell { width: calc(100% - 1.875rem); }
   .header-inner .public-nav { width: 100%; justify-content: space-between; gap: .25rem; font-size: .8rem; }
-  .public-nav .dark-button { padding-inline: .65rem; }
+  .public-nav .button { padding-inline: .65rem; }
   .discovery-hero { grid-template-columns: minmax(0, 1fr); padding: 1.75rem 1.375rem; min-height: 0; }
   .discovery-hero h1 { font-size: clamp(2.35rem, 10.5vw, 2.625rem); }
   .discovery-hero .button { flex: 1 1 auto; padding-inline: .65rem; }
@@ -319,8 +320,9 @@ progress { display: block; width: 100%; margin: .3rem 0 .9rem; accent-color: var
 .sign-in-card button { width: 100%; }
 
 .workspace-host { flex: 1; min-width: 0; }
-.staff-workspace { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
-.workspace-sidebar { background: var(--dark); color: var(--surface); padding: 1.5rem 1rem; display: flex; flex-direction: column; gap: 1.75rem; min-width: 0; }
+.staff-workspace { display: grid; grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; }
+.workspace-sidebar { background: var(--dark); color: var(--surface); padding: 1.5rem 1rem; display: flex; flex-direction: column; gap: 1.75rem; min-width: 0; overflow-y: auto; }
+.workspace-main { min-height: 0; overflow: auto; }
 .workspace-sidebar :focus-visible, .door-workspace :focus-visible { outline-color: var(--accent); }
 .workspace-sidebar .brand, .door-header .brand { color: var(--surface); }
 .workspace-sidebar .brand svg, .door-header .brand svg { color: var(--text); flex-shrink: 0; }
@@ -427,8 +429,8 @@ progress { display: block; width: 100%; margin: .3rem 0 .9rem; accent-color: var
 
 @media (max-width: 800px) {
   .staff-sign-in, .workspace-split, .staff-workspace { grid-template-columns: minmax(0, 1fr); }
-  .staff-workspace { grid-template-rows: auto 1fr; }
-  .workspace-sidebar { gap: .75rem; padding: .75rem 1rem; }
+  .staff-workspace { grid-template-rows: auto minmax(0, 1fr); }
+  .workspace-sidebar { gap: .75rem; padding: .75rem 1rem; max-height: 60dvh; }
   .workspace-menu { display: inline-flex; gap: .45rem; }
   .workspace-sidebar:not(.menu-open) .workspace-navigation, .workspace-sidebar:not(.menu-open) .workspace-account { display: none; }
   .workspace-navigation { grid-template-columns: repeat(2, minmax(0, 1fr)); }
