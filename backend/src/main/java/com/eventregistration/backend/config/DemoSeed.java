@@ -1,5 +1,6 @@
 package com.eventregistration.backend.config;
 
+import com.eventregistration.backend.ticket.TicketService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -31,6 +32,7 @@ public class DemoSeed implements ApplicationRunner {
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwords;
     private final Clock clock;
+    private final TicketService tickets;
 
     @Value("${app.demo.seed:false}") private boolean enabled;
 
@@ -65,15 +67,19 @@ public class DemoSeed implements ApplicationRunner {
         int registered = jdbc.queryForObject("""
                 SELECT count(*) FROM registrations WHERE event_id = ? AND status IN ('CONFIRMED', 'CHECKED_IN')
                 """, Integer.class, MEETUP);
-        for (int index = 0; index < MEETUP_ATTENDEES.size() && registered < capacity; index++) {
+        for (int index = 0; index < MEETUP_ATTENDEES.size(); index++) {
             int number = index + 1;
             UUID id = UUID.nameUUIDFromBytes((MEETUP + ":demo-attendee:" + number).getBytes(StandardCharsets.UTF_8));
+            jdbc.update("""
+                    UPDATE registrations SET ticket_code = 'EVT-' || substring(ticket_code FROM 6)
+                    WHERE id = ? AND event_id = ? AND ticket_code LIKE 'DEMO-%'
+                    """, id, MEETUP);
+            if (registered >= capacity) continue;
             registered += jdbc.update("""
                     INSERT INTO registrations (id, event_id, full_name, email, mobile, ticket_code, status, registered_at)
                     VALUES (?, ?, ?, ?, ?, ?, 'CONFIRMED', ?) ON CONFLICT DO NOTHING
                     """, id, MEETUP, MEETUP_ATTENDEES.get(index), "meetup-attendee" + number + "@example.com",
-                    "09%09d".formatted(100 + number), "DEMO-" + UUID.randomUUID().toString().replace("-", "")
-                            .toUpperCase(java.util.Locale.ROOT), OffsetDateTime.now(clock));
+                    "09%09d".formatted(100 + number), tickets.newCode(), OffsetDateTime.now(clock));
         }
     }
 
