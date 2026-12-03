@@ -35,13 +35,8 @@ public class SecurityConfig {
         return "demo.staff".equals(username) || "demo.organizer".equals(username) || "demo.door".equals(username);
     }
 
-    public static boolean demoStaffEnabled(Environment environment) {
-        return environment.getProperty("app.demo.staff-login", Boolean.class, false);
-    }
-
     public static boolean canSignIn(String username, Environment environment) {
-        return !environment.matchesProfiles("prod") || !isDemoAccount(username)
-                || (demoStaffEnabled(environment) && !"demo.staff".equals(username));
+        return !environment.matchesProfiles("prod") || !isDemoAccount(username);
     }
 
     @Bean

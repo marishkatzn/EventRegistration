@@ -53,7 +53,7 @@ SUPABASE_DB_PASSWORD=your_database_password
 .\backend\scripts\Start-Demo.ps1
 ```
 
-The script starts the backend and loads sample events, fictional attendees, registrations, and demo staff accounts. Flyway automatically applies the database migrations.
+The script starts the backend and loads sample events and fictional attendee registrations. Flyway automatically applies the database migrations.
 
 Running the script again preserves existing registrations and original event dates.
 
@@ -103,16 +103,16 @@ QRegister includes seeded events and fictional participant data for demonstratio
 
 All seeded participants use fictional names and sample contact information for demonstration and testing purposes. Event availability may change as registrations are added or cancelled.
 
-## Demo Staff Login
+## Staff Login
 
-Select **Staff Login** on the application.
+Set the following on the Render backend under **Environment**. Use distinct usernames and private passwords. The old demo usernames are reserved.
 
-| Role | Username | Password |
+| Role | Username variable | Password variable |
 |---|---|---|
-| Organizer | `demo.organizer` | `organizer.2026` |
-| Door Staff | `demo.door` | `doorstaff.2026` |
+| Organizer | `BOOTSTRAP_ORGANIZER_USERNAME` | `BOOTSTRAP_ORGANIZER_PASSWORD` |
+| Door Staff | `BOOTSTRAP_DOOR_USERNAME` | `BOOTSTRAP_DOOR_PASSWORD` |
 
-These accounts are available after loading local seed data and on the deployed demo site. Set `DEMO_STAFF_LOGIN_ENABLED=false` on Render to disable the public demo credentials.
+The backend creates missing accounts on startup. To change an existing password, use **Staff Accounts** from an Organizer session. For local staff testing, use a development database with staff accounts already configured.
 
 ## Email Configuration
 

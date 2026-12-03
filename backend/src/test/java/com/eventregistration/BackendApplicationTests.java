@@ -1,6 +1,9 @@
 package com.eventregistration;
 
 import com.eventregistration.backend.BackendApplication;
+import com.eventregistration.backend.auth.StaffPrincipal;
+import com.eventregistration.backend.event.Event;
+import com.eventregistration.backend.registration.Registration;
 import com.jayway.jsonpath.JsonPath;
 import com.eventregistration.backend.staff.StaffRepository;
 import com.eventregistration.backend.staff.StaffUser;
@@ -15,8 +18,12 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.eventregistration.backend.event.EventRepository;
 import com.eventregistration.backend.registration.RegistrationRepository;
 import java.util.Optional;
+import java.util.List;
+import java.util.UUID;
+import java.time.Instant;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -77,5 +84,38 @@ class BackendApplicationTests {
                                 """))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.message").value("Ticket not found"))
                 .andExpect(jsonPath("$.attendeeName").doesNotExist());
+    }
+
+    @Test
+    void doorStaffCanSelectAnEventAndCheckInAnAttendee() throws Exception {
+        var door = mock(StaffUser.class);
+        when(door.getUsername()).thenReturn("door-check-in");
+        when(door.getPasswordHash()).thenReturn("unused-in-this-test");
+        when(door.getRole()).thenReturn("DOOR_STAFF");
+        when(door.isActive()).thenReturn(true);
+        when(staff.findByUsername("door-check-in")).thenReturn(Optional.of(door));
+
+        var eventId = UUID.randomUUID();
+        var event = mock(Event.class);
+        var now = Instant.now();
+        when(event.getId()).thenReturn(eventId);
+        when(event.getStartsAt()).thenReturn(now);
+        when(events.findAllByOrderByStartsAtDesc()).thenReturn(List.of(event));
+        when(events.lockById(eventId)).thenReturn(Optional.of(event));
+        when(events.findById(eventId)).thenReturn(Optional.of(event));
+        var registration = new Registration(event, "Demo Attendee", "attendee@example.com", "09171234567", "EVT-TEST", now);
+        when(registrations.findByEventIdAndTicketCode(eventId, "EVT-TEST")).thenReturn(Optional.of(registration));
+        var principal = user(new StaffPrincipal(door));
+
+        http.perform(get("/api/staff/check-in/events").with(principal)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(eventId.toString()));
+        http.perform(get("/api/staff/events/{id}/check-in/count", eventId).with(principal))
+                .andExpect(status().isOk());
+        http.perform(post("/api/staff/events/{id}/check-in", eventId).with(principal).with(csrf())
+                        .contentType("application/json").content("{\"ticketCode\":\"EVT-TEST\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CHECKED_IN"))
+                .andExpect(jsonPath("$.attendeeName").value("Demo Attendee"));
+        http.perform(post("/api/staff/events/{id}/attendees/EVT-TEST/undo-check-in", eventId)
+                        .with(principal).with(csrf())).andExpect(status().isForbidden());
     }
 }

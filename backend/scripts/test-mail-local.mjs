@@ -4,6 +4,9 @@ import { createServer } from 'node:net'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 
+const { TEST_ORGANIZER_USERNAME: username, TEST_ORGANIZER_PASSWORD: password } = process.env
+if (!username || !password) throw new Error('Set TEST_ORGANIZER_USERNAME and TEST_ORGANIZER_PASSWORD')
+
 const port = Number(process.env.MAIL_TEST_APP_PORT ?? 18088)
 const api = 'http://localhost:' + port + '/api'
 const messages = []
@@ -96,8 +99,7 @@ const mimeText = mime => mime.replace(/=\r?\n/g, '').replace(/=([a-f0-9]{2})/gi,
 const events = []
 try {
   await waitFor(async () => (await call('/health')).status === 200, 'Supabase connection')
-  expected(await send('/auth/login', new URLSearchParams({ username: process.env.TEST_ORGANIZER_USERNAME ?? 'demo.organizer',
-    password: process.env.TEST_ORGANIZER_PASSWORD ?? 'organizer.2026' })), 204)
+  expected(await send('/auth/login', new URLSearchParams({ username, password })), 204)
   const confirmedEvent = expected(await send('/staff/events', event('SMTP verification ' + tag)), 201)
   events.push(confirmedEvent.id)
   const path = '/events/' + confirmedEvent.id

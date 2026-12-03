@@ -6,9 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
-import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
@@ -18,7 +16,7 @@ import java.util.UUID;
 import static com.eventregistration.backend.config.TimeConfig.MANILA;
 
 @Component
-@Profile("dev | prod")
+@Profile("dev & !prod")
 @RequiredArgsConstructor
 public class DemoSeed implements ApplicationRunner {
     private static final UUID MEETUP = UUID.fromString("7d019d77-abf6-40f0-a319-a1859033b90a");
@@ -31,20 +29,14 @@ public class DemoSeed implements ApplicationRunner {
             "Hannah Reyes", "Emilio Gonzales", "Nicole Chua", "Joshua Cortes", "Katrina Salazar",
             "Lucas Ong", "Mara Del Rosario", "Anton Castillo", "Clara Padilla", "Luis Fernandez");
     private final JdbcTemplate jdbc;
-    private final PasswordEncoder passwords;
     private final Clock clock;
     private final TicketService tickets;
-    private final Environment environment;
 
     @Value("${app.demo.seed:false}") private boolean enabled;
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (environment.matchesProfiles("prod")) {
-            if (SecurityConfig.demoStaffEnabled(environment)) seedStaffAccounts();
-            return;
-        }
         if (!enabled) return;
         LocalDate today = LocalDate.now(clock);
         insertEvent(MEETUP, "Cebu Dev Meetup 2026", "Ayala Center Cebu, Function Room 2",
@@ -64,12 +56,6 @@ public class DemoSeed implements ApplicationRunner {
                         "DEMO-" + UUID.randomUUID().toString().replace("-", "").toUpperCase(java.util.Locale.ROOT), OffsetDateTime.now(clock));
             }
         }
-        seedStaffAccounts();
-    }
-
-    private void seedStaffAccounts() {
-        seedStaff("Demo Organizer", "demo.organizer", "organizer.2026", "ORGANIZER");
-        seedStaff("Demo Door Staff", "demo.door", "doorstaff.2026", "DOOR_STAFF");
     }
 
     private void seedMeetupAttendees() {
@@ -91,20 +77,6 @@ public class DemoSeed implements ApplicationRunner {
                     """, id, MEETUP, MEETUP_ATTENDEES.get(index), "meetup-attendee" + number + "@example.com",
                     "09%09d".formatted(100 + number), tickets.newCode(), OffsetDateTime.now(clock));
         }
-    }
-
-    private void seedStaff(String name, String username, String password, String role) {
-        boolean ready = jdbc.query("""
-                SELECT password_hash FROM staff_users WHERE username = ? AND role = ? AND active
-                """, (row, index) -> row.getString("password_hash"), username, role)
-                .stream().anyMatch(hash -> passwords.matches(password, hash));
-        if (ready) return;
-        jdbc.update("""
-                INSERT INTO staff_users (id, name, username, password_hash, role)
-                VALUES (?, ?, ?, ?, ?) ON CONFLICT (username) DO UPDATE
-                SET password_hash = EXCLUDED.password_hash, role = EXCLUDED.role, active = true,
-                    security_version = staff_users.security_version + 1
-                """, UUID.randomUUID(), name, username, passwords.encode(password), role);
     }
 
     private int insertEvent(UUID id, String title, String venue, String description, ZonedDateTime start,

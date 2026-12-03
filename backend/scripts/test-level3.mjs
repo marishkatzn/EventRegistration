@@ -50,8 +50,11 @@ const guest = new Session()
 const other = new Session()
 const organizer = new Session()
 const door = new Session()
-const username = process.env.TEST_ORGANIZER_USERNAME ?? 'demo.organizer'
-const doorUsername = process.env.TEST_DOOR_USERNAME ?? 'demo.door'
+const { TEST_ORGANIZER_USERNAME: username, TEST_ORGANIZER_PASSWORD: password,
+  TEST_DOOR_USERNAME: doorUsername, TEST_DOOR_PASSWORD: doorPassword } = process.env
+if (!username || !password || !doorUsername || !doorPassword) {
+  throw new Error('Set TEST_ORGANIZER_USERNAME, TEST_ORGANIZER_PASSWORD, TEST_DOOR_USERNAME, and TEST_DOOR_PASSWORD')
+}
 
 function eventPayload(title, capacity) {
   return { title: 'Level 3 ' + tag + ' ' + title, description: 'Fictional verification event', venue: 'Verification hall',
@@ -80,8 +83,8 @@ const codes = responses => responses.map(response => response.status).sort((a, b
 
 let staffFixture
 try {
-  assert.equal((await organizer.login(username, process.env.TEST_ORGANIZER_PASSWORD ?? 'organizer.2026')).role, 'ORGANIZER')
-  assert.equal((await door.login(doorUsername, process.env.TEST_DOOR_PASSWORD ?? 'doorstaff.2026')).role, 'DOOR_STAFF')
+  assert.equal((await organizer.login(username, password)).role, 'ORGANIZER')
+  assert.equal((await door.login(doorUsername, doorPassword)).role, 'DOOR_STAFF')
   pass('ROLE-LOGIN')
   status(await guest.fetch('/staff/accounts'), 401)
   for (const path of ['/staff/accounts', '/staff/events', '/staff/dashboard', '/staff/audit']) status(await door.fetch(path), 403)
@@ -127,7 +130,7 @@ try {
   pass('ROLE-DOOR-CHECK-IN')
 
   const organizerPeer = new Session()
-  await organizerPeer.login(username, process.env.TEST_ORGANIZER_PASSWORD ?? 'organizer.2026')
+  await organizerPeer.login(username, password)
   const undos = await race([organizer, undoPath(checkEvent.id, code)], [organizerPeer, undoPath(checkEvent.id, code)])
   assert.deepEqual(codes(undos), [204, 409])
   assert.equal((await attendees(checkEvent.id)).checkedIn, 0)

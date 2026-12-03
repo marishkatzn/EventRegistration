@@ -36,3 +36,7 @@ services:
         sync: false
       - key: BOOTSTRAP_ORGANIZER_PASSWORD
         sync: false
+      - key: BOOTSTRAP_DOOR_USERNAME
+        sync: false
+      - key: BOOTSTRAP_DOOR_PASSWORD
+        sync: false
