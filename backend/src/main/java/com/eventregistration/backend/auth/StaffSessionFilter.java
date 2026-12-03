@@ -1,16 +1,22 @@
 package com.eventregistration.backend.auth;
 
+import com.eventregistration.backend.config.SecurityConfig;
 import com.eventregistration.backend.staff.StaffRepository;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
+import org.springframework.core.env.Environment;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 public final class StaffSessionFilter extends OncePerRequestFilter {
     private final StaffRepository staff;
+    private final Environment environment;
 
-    public StaffSessionFilter(StaffRepository staff) { this.staff = staff; }
+    public StaffSessionFilter(StaffRepository staff, Environment environment) {
+        this.staff = staff;
+        this.environment = environment;
+    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -23,8 +29,9 @@ public final class StaffSessionFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof StaffPrincipal principal
-                && staff.findByUsername(principal.getUsername()).filter(user -> user.isActive()
-                        && user.getSecurityVersion() == principal.securityVersion()).isEmpty()) {
+                && (!SecurityConfig.canSignIn(principal.getUsername(), environment)
+                        || staff.findByUsername(principal.getUsername()).filter(user -> user.isActive()
+                                && user.getSecurityVersion() == principal.securityVersion()).isEmpty())) {
             var session = request.getSession(false);
             if (session != null) session.invalidate();
             SecurityContextHolder.clearContext();

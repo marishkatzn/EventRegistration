@@ -55,7 +55,7 @@ public class StaffAccountService {
                 .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Staff account not found"));
         if (environment.matchesProfiles("prod") && data.active()
                 && com.eventregistration.backend.config.SecurityConfig.isDemoAccount(old.username())) {
-            throw new ResponseStatusException(CONFLICT, "Demo accounts are disabled in production");
+            throw new ResponseStatusException(CONFLICT, "Demo accounts are managed by the deployment");
         }
         boolean roleChanged = old.role() != data.role();
         boolean activeChanged = old.active() != data.active();

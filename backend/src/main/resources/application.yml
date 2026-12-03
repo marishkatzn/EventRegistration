@@ -63,6 +63,9 @@ spring:
   config:
     activate:
       on-profile: prod
+app:
+  demo:
+    staff-login: ${DEMO_STAFF_LOGIN_ENABLED:true}
 server:
   servlet:
     session:

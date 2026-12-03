@@ -112,7 +112,7 @@ Select **Staff Login** on the application.
 | Organizer | `demo.organizer` | `organizer.2026` |
 | Door Staff | `demo.door` | `doorstaff.2026` |
 
-These accounts are available after loading the local seed data. Deployed staff accounts are configured separately.
+These accounts are available after loading local seed data and on the deployed demo site. Set `DEMO_STAFF_LOGIN_ENABLED=false` on Render to disable the public demo credentials.
 
 ## Email Configuration
 

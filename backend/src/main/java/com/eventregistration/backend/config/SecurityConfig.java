@@ -5,6 +5,7 @@ import com.eventregistration.backend.staff.StaffRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.*;
@@ -23,15 +24,24 @@ public class SecurityConfig {
     PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(12); }
 
     @Bean
-    UserDetailsService staffUsers(StaffRepository staff, org.springframework.core.env.Environment environment) {
+    UserDetailsService staffUsers(StaffRepository staff, Environment environment) {
         return username -> staff.findByUsername(username.strip().toLowerCase(Locale.ROOT))
-                .filter(user -> !environment.matchesProfiles("prod") || !isDemoAccount(user.getUsername()))
+                .filter(user -> canSignIn(user.getUsername(), environment))
                 .map(StaffPrincipal::new)
                 .orElseThrow(() -> new UsernameNotFoundException("Invalid username or password"));
     }
 
     public static boolean isDemoAccount(String username) {
         return "demo.staff".equals(username) || "demo.organizer".equals(username) || "demo.door".equals(username);
+    }
+
+    public static boolean demoStaffEnabled(Environment environment) {
+        return environment.getProperty("app.demo.staff-login", Boolean.class, false);
+    }
+
+    public static boolean canSignIn(String username, Environment environment) {
+        return !environment.matchesProfiles("prod") || !isDemoAccount(username)
+                || (demoStaffEnabled(environment) && !"demo.staff".equals(username));
     }
 
     @Bean
@@ -49,7 +59,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http, StaffRepository staff, Clock clock,
+    SecurityFilterChain security(HttpSecurity http, StaffRepository staff, Clock clock, Environment environment,
                                   CorsConfigurationSource corsConfigurationSource,
                                   @Value("${RATE_WINDOW_SECONDS:60}") int window,
                                   @Value("${RATE_LOOKUP_LIMIT:120}") int lookup,
@@ -57,7 +67,7 @@ public class SecurityConfig {
                                   @Value("${RATE_CHECKIN_LIMIT:180}") int checkIn) {
         return http.cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .addFilterBefore(new RequestLimits(clock, window, lookup, login, checkIn), UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(new StaffSessionFilter(staff), AuthorizationFilter.class)
+                .addFilterBefore(new StaffSessionFilter(staff, environment), AuthorizationFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/api/staff/check-in/events",
                                 "/api/staff/events/{id}/check-in/count", "/api/auth/session")

@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -17,7 +18,7 @@ import java.util.UUID;
 import static com.eventregistration.backend.config.TimeConfig.MANILA;
 
 @Component
-@Profile("dev & !prod")
+@Profile("dev | prod")
 @RequiredArgsConstructor
 public class DemoSeed implements ApplicationRunner {
     private static final UUID MEETUP = UUID.fromString("7d019d77-abf6-40f0-a319-a1859033b90a");
@@ -33,12 +34,17 @@ public class DemoSeed implements ApplicationRunner {
     private final PasswordEncoder passwords;
     private final Clock clock;
     private final TicketService tickets;
+    private final Environment environment;
 
     @Value("${app.demo.seed:false}") private boolean enabled;
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        if (environment.matchesProfiles("prod")) {
+            if (SecurityConfig.demoStaffEnabled(environment)) seedStaffAccounts();
+            return;
+        }
         if (!enabled) return;
         LocalDate today = LocalDate.now(clock);
         insertEvent(MEETUP, "Cebu Dev Meetup 2026", "Ayala Center Cebu, Function Room 2",
@@ -58,6 +64,10 @@ public class DemoSeed implements ApplicationRunner {
                         "DEMO-" + UUID.randomUUID().toString().replace("-", "").toUpperCase(java.util.Locale.ROOT), OffsetDateTime.now(clock));
             }
         }
+        seedStaffAccounts();
+    }
+
+    private void seedStaffAccounts() {
         seedStaff("Demo Organizer", "demo.organizer", "organizer.2026", "ORGANIZER");
         seedStaff("Demo Door Staff", "demo.door", "doorstaff.2026", "DOOR_STAFF");
     }
