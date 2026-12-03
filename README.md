@@ -109,8 +109,8 @@ Set the following on the Render backend under **Environment**. Use distinct user
 
 | Role | Username variable | Password variable |
 |---|---|---|
-| Organizer | `BOOTSTRAP_ORGANIZER_USERNAME` | `BOOTSTRAP_ORGANIZER_PASSWORD` |
-| Door Staff | `BOOTSTRAP_DOOR_USERNAME` | `BOOTSTRAP_DOOR_PASSWORD` |
+| Organizer | `qregister.organizer` | `qregister.2026` |
+| Door Staff | `qregister.door` | `qregister.2026` |
 
 The backend creates missing accounts on startup. To change an existing password, use **Staff Accounts** from an Organizer session. For local staff testing, use a development database with staff accounts already configured.
 
